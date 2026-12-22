@@ -31,7 +31,7 @@ function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  const B=(l,fn,c='',keep)=>{const k='m'+(n++);DMR[k]={fn,keep};return `<button type="button" role="menuitem" class="${c}" data-m="${k}">${l}</button>`},R=(l,a)=>`<div class="dmr"><span>${l}</span>${a.join('')}</div>`,H='<hr>';
  if(!it)return [B('Add text here',()=>{snap();const o=addTo(S.p,{t:'text',x:f2(dmAt.x),y:f2(dmAt.y),s:'',fs:9,b:0});S.sel=new Set([o.id]);setTool('select');commit();setTab('sel',true);inlineEdit(o.id,1)}),
   B('Draw a line',()=>setTool('line')),B('Add a note with arrow',()=>setTool('callout')),H,B('Select several',()=>setTool('box')),B('Select all',()=>{S.sel=new Set(S.p.items.filter(i=>!i.lock).map(i=>i.id));render();renderPane()}),
-  ...(S.clip&&S.clip.some(byId)?[B('Paste',()=>{S.sel=new Set(S.clip.filter(byId));dupSel(36)})]:[]),H,B('Undo',undo),B('Fit the sheet',()=>{fit();render()})].join('');
+  ...(S.clip&&S.clip.some(byId)?[B('Paste',()=>{S.sel=new Set(S.clip.filter(byId));dupSel(36)})]:[]),H,...(S.p.items.some(i=>i.t==='pvroof')?[B(S.xr?'Done with photo':'Check roof on the photo',()=>xrToggle())]:[]),B('Undo',undo),B('Fit the sheet',()=>{fit();render()})].join('');
  const L=[...S.sel].map(byId).filter(Boolean),many=L.length>1,all=t=>L.every(o=>t.includes(o.t)),any=t=>L.some(o=>t.includes(o.t)),T=it.t,lock=L.every(o=>o.lock),o=[`<div class="dmh">${many?L.length+' items':esc(T==='sym'?(SYM[it.k]||{}).n||'Symbol':T==='run'?rk(it).n:T==='img'&&it.src==='builtin:car'?'Car':NAMES[T]||'Item')}</div>`];
  const lk=B(lock?'Unlock':'Lock in place',()=>dmSet(x=>{if(lock)delete x.lock;else x.lock=true}));
  if(lock)return o.join('')+lk+H+B('Delete',delSel,'red');
@@ -44,6 +44,7 @@ function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  o.push(H);
  const turn=L.some(x=>turnGeo(x));if(turn)o.push(B('Turn 90°',()=>rotSel(90)));
  if((turn||any(['line','wall']))&&houseAng()!=null)o.push(B('Match the house',matchHouse));
+ if(any(['pvroof']))o.push(B(S.xr?'Done with photo':'Check roof on the photo',()=>xrToggle()));
  if(!many){if(T==='door')o.push(B('Flip swing',()=>dmAct('flipd')));if(T==='wire')o.push(B('Flip arc',()=>dmAct('flip')),B('Straighten',()=>dmAct('straight')));if(T==='run'){const sp=dmAt&&rsCut(it,dmAt);o.push(R('Type',[['conduit','Conduit'],['mc','MC'],['nm','NM']].map(([k,l])=>B(l,()=>dmSet(x=>{x.kind=k;x.w=RUNK[k].w}),'sq'+((it.kind||'conduit')===k?' on':''),1))));if(sp)o.push(B('Split here',()=>rsSplit(it,sp)));o.push(B('Make corners square',()=>dmAct('square')))}
   if(T==='line')o.push(B('Turn into wall',()=>dmAct('towall')),B('Make bendable conduit',()=>dmAct('torun')));if(T==='wall')o.push(B('Turn into line',()=>dmAct('toline')));
   if(T==='img'&&it.src!=='builtin:car')o.push(B('Crop',()=>dmAct('imgcrop')),B('Straighten from a line',()=>dmAct('imgstraight')))}

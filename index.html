@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=41</script>
+<script>window.APP_VER=42</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=22"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="menu.js?v=3"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=15"></script><script src="plan-set.js?v=23"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="photo.js?v=1"></script><script src="menu.js?v=4"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -639,12 +639,12 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
 const ORDER={img:0,pvsite:.3,pvroof:.5,pvobs:2.2,pvarr:2.5,pveqp:7,pvnote:8,pvidx:9,wall:1,line:2,run:2,door:3,win:3,dim:4,wire:5,sym:6,text:7,note:7,callout:8,legend:9};
 function sheetSVG(ex){const SV=S.p.kind==='svc',DXX=SV?W-M:DX2;
  let o=`<g font-family="${FONT}"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><defs><clipPath id="drawClip"><rect x="${M}" y="${M}" width="${DXX-M}" height="${H-2*M}"/></clipPath></defs>`;
- if(!ex&&S.p.sheet.grid){const f=sc().ppf,gs=f>=7?f:f*5,major=gs*5;let g='';
+ const xr=xrOn(ex);if(!ex&&!xr&&S.p.sheet.grid){const f=sc().ppf,gs=f>=7?f:f*5,major=gs*5;let g='';
   for(let x=M;x<=DXX;x+=gs)g+=`M${f2(x)},${M}V${H-M}`;for(let y=M;y<=H-M;y+=gs)g+=`M${M},${f2(y)}H${DXX}`;
   let gm='';for(let x=M;x<=DXX;x+=major)gm+=`M${f2(x)},${M}V${H-M}`;for(let y=M;y<=H-M;y+=major)gm+=`M${M},${f2(y)}H${DXX}`;
   o+=`<path d="${g}" stroke="#bcd3e6" stroke-width=".35"/><path d="${gm}" stroke="#93b6d4" stroke-width=".5"/>`}
  const ord=i=>i.t==='img'&&i.pic?6:i.t==='pvsite'?({street:.2,drive:.25,lot:.3}[i.k]||.3):(ORDER[i.t]??5),items=[...S.p.items].sort((a,b)=>ord(a)-ord(b));
- items.forEach(it=>o+=itemSVG(it,ex));
+ items.forEach(it=>{if(!xr){o+=itemSVG(it,ex);return}o+=it.pvsat?itemSVG({...it,op:1},ex):it.t==='wall'||it.t==='pvobs'||it.t==='img'?itemSVG(it,ex):''});if(xr)items.forEach(it=>{if(it.t==='pvroof')o+=xrRoof(it)});
  o+=`<rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="none" stroke="#000" stroke-width="1.5"/>`+(SV?'':titleBlock(ex));
  return o+'</g>'}
 
