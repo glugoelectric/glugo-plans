@@ -32,7 +32,7 @@ function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  if(!it)return [B('Add text here',()=>{snap();const o=addTo(S.p,{t:'text',x:f2(dmAt.x),y:f2(dmAt.y),s:'',fs:9,b:0});S.sel=new Set([o.id]);setTool('select');commit();setTab('sel',true);inlineEdit(o.id,1)}),
   B('Draw a line',()=>setTool('line')),B('Add a note with arrow',()=>setTool('callout')),H,B('Select several',()=>setTool('box')),B('Select all',()=>{S.sel=new Set(S.p.items.filter(i=>!i.lock).map(i=>i.id));render();renderPane()}),
   ...(S.clip&&S.clip.some(byId)?[B('Paste',()=>{S.sel=new Set(S.clip.filter(byId));dupSel(36)})]:[]),H,...(S.p.items.some(i=>i.t==='pvroof')?[B(S.xr?'Done with photo':'Check roof on the photo',()=>xrToggle())]:[]),B('Undo',undo),B('Fit the sheet',()=>{fit();render()})].join('');
- const L=[...S.sel].map(byId).filter(Boolean),many=L.length>1,all=t=>L.every(o=>t.includes(o.t)),any=t=>L.some(o=>t.includes(o.t)),T=it.t,lock=L.every(o=>o.lock),o=[`<div class="dmh">${many?L.length+' items':esc(T==='sym'?(SYM[it.k]||{}).n||'Symbol':T==='run'?rk(it).n:T==='img'&&it.src==='builtin:car'?'Car':NAMES[T]||'Item')}</div>`];
+ const L=[...S.sel].map(byId).filter(Boolean),many=L.length>1,all=t=>L.every(o=>t.includes(o.t)),any=t=>L.some(o=>t.includes(o.t)),T=it.t,lock=L.every(o=>o.lock),o=[`<div class="dmh">${many?L.length+' items':esc(T==='sym'?(SYM[it.k]||{}).n||'Symbol':T==='run'?rk(it).n:T==='img'&&it.src==='builtin:car'?'Car':pcName(it)||NAMES[T]||'Item')}</div>`];
  const lk=B(lock?'Unlock':'Lock in place',()=>dmSet(x=>{if(lock)delete x.lock;else x.lock=true}));
  if(lock)return o.join('')+lk+H+B('Delete',delSel,'red');
  if(!many){const E={text:['Edit text','s'],callout:['Edit text','s'],note:['Edit text','body'],sym:['Edit label','lab'],line:['Edit label','lab'],run:['Edit label','lab'],wire:['Edit label','lab'],dim:['Edit label','lab'],legend:['Edit title','title']}[T];if(E)o.push(B(E[0],()=>IK[T]?inlineEdit(it.id):dmFocus(E[1])));
@@ -45,6 +45,7 @@ function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  const turn=L.some(x=>turnGeo(x));if(turn)o.push(B('Turn 90°',()=>rotSel(90)));
  if((turn||any(['line','wall']))&&houseAng()!=null)o.push(B('Match the house',matchHouse));
  if(!many&&it.net&&dmAt){const sp=rnSpot(it,dmAt);if(sp)o.push(sp.c!=null?B('Delete this corner',()=>rnDel(it,sp.c)):B('Add a corner here',()=>rnAdd(it,sp)))}
+ if(!many&&pcIs(it)&&dmAt){const sp=rnSpot(pcNet(it),dmAt);if(sp)o.push(sp.c!=null?B('Delete this corner',()=>pcDel(it,sp.c)):B('Add a corner here',()=>pcAdd(it,sp)));if(it.k==='drive'&&it.poly)o.push(B('Make it square again',()=>pcSquare(it)))}
  if(any(['pvroof']))o.push(B(S.xr?'Done with photo':'Check roof on the photo',()=>xrToggle()));
  if(!many){if(T==='door')o.push(B('Flip swing',()=>dmAct('flipd')));if(T==='wire')o.push(B('Flip arc',()=>dmAct('flip')),B('Straighten',()=>dmAct('straight')));if(T==='run'){const sp=dmAt&&rsCut(it,dmAt);o.push(R('Type',[['conduit','Conduit'],['mc','MC'],['nm','NM']].map(([k,l])=>B(l,()=>dmSet(x=>{x.kind=k;x.w=RUNK[k].w}),'sq'+((it.kind||'conduit')===k?' on':''),1))));if(sp)o.push(B('Split here',()=>rsSplit(it,sp)));o.push(B('Make corners square',()=>dmAct('square')))}
   if(T==='line')o.push(B('Turn into wall',()=>dmAct('towall')),B('Make bendable conduit',()=>dmAct('torun')));if(T==='wall')o.push(B('Turn into line',()=>dmAct('toline')));
@@ -54,14 +55,15 @@ function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  o.push(B('Bring to front',()=>dmAct('front')),B('Send to back',()=>dmAct('back')),lk,B('Select several',()=>setTool('box')),H,B('Delete',delSel,'red'));return o.join('')}
 function dmShow(cx,cy){DM.hidden=false;const w=DM.offsetWidth,h=DM.offsetHeight;DM.style.left=Math.max(6,Math.min(innerWidth-w-6,cx+4))+'px';DM.style.top=Math.max(6,Math.min(innerHeight-h-6,cy+4))+'px'}
 const dmDraw=()=>{const it=byId([...S.sel][0]);if(it)DM.innerHTML=dmHTML(it)};
-function dmOpen(e,id){if(!S.p||S.cropping)return;S.draft=null;dmAt=toSheet(e);let it=id&&byId(id);
+function dmOpen(e,id){if(!S.p||S.cropping)return;S.draft=null;dmAt=toSheet(e);{const s=S.sel.size===1&&byId([...S.sel][0]);if(s&&(s.net||pcIs(s))&&rnSpot(s.net?s:pcNet(s),dmAt))id=s.id}/* the edge of the selected shape wins over what lies on top */
+ let it=id&&byId(id);
  if(it){if(!S.sel.has(id)){S.sel=new Set([id]);S.actV=null}render();setTab('sel',true)}else{S.sel.clear();render();renderPane()}
  DM.innerHTML=dmHTML(it);dmShow(e.clientX,e.clientY)}
 document.addEventListener('DOMContentLoaded',()=>{document.body.append(DM);const cv=document.getElementById('cv');if(!cv)return;let lp=null;
  const idAt=t=>{const h=t.closest&&t.closest('[data-h]');if(h)return [...S.sel][0];const el=t.closest&&t.closest('[data-id]');return el?el.dataset.id:null},stop=()=>{if(lp){clearTimeout(lp.t);lp=null}};
  cv.addEventListener('contextmenu',e=>{e.preventDefault();if(!DM.hidden&&lp===null&&DM.dataset.hold)return;if(S.tool!=='select')setTool('select');dmOpen(e,idAt(e.target))});
- cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||S.tool!=='select'||!e.isPrimary){stop();return}const t=e.target;if(t.closest('[data-h],[data-tb]'))return;const at={clientX:e.clientX,clientY:e.clientY};stop();
-  lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;ptrReset();const h=t.closest('[data-id]');dmOpen(at,h?h.dataset.id:null);DM.dataset.hold='1'},550)}},true);
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||S.tool!=='select'||!e.isPrimary){stop();return}const t=e.target;if(t.closest('[data-h],[data-tb]'))return;const at={clientX:e.clientX,clientY:e.clientY};stop();const was=S.sel.size===1?[...S.sel][0]:null;
+  lp={x:e.clientX,y:e.clientY,t:setTimeout(()=>{lp=null;ptrReset();const h=t.closest('[data-id]'),w=was&&byId(was);if(w&&(w.net||pcIs(w)))S.sel=new Set([was]);dmOpen(at,h?h.dataset.id:null);DM.dataset.hold='1'},550)}},true);
  addEventListener('pointermove',e=>{if(lp&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>6)stop()},true);
  const up=()=>{stop();if(DM.dataset.hold)setTimeout(()=>{delete DM.dataset.hold},60)};addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
  /* a tap outside only closes the menu */

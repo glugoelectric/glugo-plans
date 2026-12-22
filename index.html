@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=46</script>
+<script>window.APP_VER=47</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=16"></script><script src="plan-set.js?v=25"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="photo.js?v=2"></script><script src="lidar.js?v=1"></script><script src="roof3d.js?v=1"></script><script src="roofnet.js?v=1"></script><script src="menu.js?v=5"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=7"></script><script src="pge.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=16"></script><script src="plan-set.js?v=26"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="photo.js?v=2"></script><script src="lidar.js?v=1"></script><script src="roof3d.js?v=1"></script><script src="roofnet.js?v=1"></script><script src="corners.js?v=1"></script><script src="menu.js?v=6"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=8"></script><script src="pge.js?v=4"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -688,7 +688,7 @@ function handlesSVG(){const u=upx(),r=6*u;let o='';
    pt.forEach((q,i)=>{o+=H_(q.x,q.y,'v'+i);if(S.actV===i)o+=`<circle cx="${q.x}" cy="${q.y}" r="${r*1.6}" fill="none" stroke="#c68f00" stroke-width="${1.4*u}"/>`})}
   if(it.t==='wire'){const g=wireGeo(it);o+=H_(g.M.x,g.M.y,'bend');if(!it.a.id)o+=H_(it.a.x,it.a.y,'a');if(!it.b.id)o+=H_(it.b.x,it.b.y,'b')}
  {const q=turnPt(it);if(q){const x=q.cx+q.R*Math.cos(q.a),y=q.cy+q.R*Math.sin(q.a),k=r*1.35;o+=`<g data-h="turn" style="cursor:grab"><path d="M${f2(q.cx)},${f2(q.cy)}L${f2(x)},${f2(y)}" stroke="#f2b705" stroke-width="${1.4*u}"/><circle cx="${f2(x)}" cy="${f2(y)}" r="${k}" fill="#f2b705" stroke="#fff" stroke-width="${1.4*u}"/><path d="M${f2(x+k*.5)},${f2(y-k*.1)}a${k*.5},${k*.5} 0 1 0 ${f2(-k*.12)},${f2(k*.42)}M${f2(x+k*.62)},${f2(y-k*.5)}v${f2(k*.45)}h${f2(-k*.45)}" fill="none" stroke="#1c1a12" stroke-width="${1.4*u}"/></g>`}}
-  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');if(it.t==='pvroof'||it.t==='pvsite'){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,w=(+it.w||30)*f/2,d=(+it.d||24)*f/2;if(!it.net)[['e',w,0],['w',-w,0],['s',0,d],['n',0,-d]].forEach(([k,x,y])=>o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'rf-'+k));if(it.net)rnAbs(it).forEach((q,i)=>o+=H_(f2(q.x),f2(q.y),'rc-'+i))}
+  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');if(it.t==='pvroof'||it.t==='pvsite'){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,w=(+it.w||30)*f/2,d=(+it.d||24)*f/2;if(!it.net&&!(it.k==='drive'&&it.poly))[['e',w,0],['w',-w,0],['s',0,d],['n',0,-d]].forEach(([k,x,y])=>o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'rf-'+k));if(it.net||pcIs(it))rnAbs(it.net?it:pcNet(it)).forEach((q,i)=>o+=H_(f2(q.x),f2(q.y),'rc-'+i))}
   if(it.t==='img'&&S.cropping!==it.id&&!it.lock){const b=visBox(it),B=(x,y,h)=>`<circle data-h="${h}" cx="${f2(x)}" cy="${f2(y)}" r="${r*1.15}" fill="#1f6fd1" stroke="#fff" stroke-width="${1.6*u}" style="cursor:nwse-resize"/>`;
    o+=B(b.x,b.y,'s-nw')+B(b.x+b.w,b.y,'s-ne')+B(b.x,b.y+b.h,'s-sw')+B(b.x+b.w,b.y+b.h,'s-se')}
   if(it.t==='note'||it.t==='legend')o+=H_(it.x+(it.w||(it.t==='legend'?(+it.cols>1?420:210):300)),it.y+6,'w');
@@ -895,7 +895,7 @@ cv.addEventListener('pointermove',e=>{
   else if(drag.h==='tip'){it.ax=P.x;it.ay=P.y}
   else if(drag.h==='turn'){const q=turnPt(it);if(q){let a=Math.atan2(P.y-q.cy,P.x-q.cx)*180/Math.PI+q.o;const h=houseAng(),n=h==null?null:h+Math.round((a-h)/90)*90;a=n!=null&&Math.abs(a-n)<4?n:e.shiftKey||(it.t==='img'&&it.src!=='builtin:car')?Math.round(a):Math.round(a/5)*5;it[q.k]=f2(((a+180)%360+360)%360-180)}}
   else if(drag.h==='eql'){it.lx=P.x;it.ly=P.y}
-  else if(drag.h.startsWith('rc-'))rnDrag(it,+drag.h.slice(3),P);
+  else if(drag.h.startsWith('rc-'))(it.net?rnDrag:pcDrag)(it,+drag.h.slice(3),P);
   else if(drag.h.startsWith('rf-')){if(!drag.o)drag.o={x:it.x,y:it.y,w:+it.w||30,d:+it.d||24};const o=drag.o,f=sc().ppf,t=(+it.r||0)*Math.PI/180,k=drag.h[3],sg=k==='e'||k==='s'?1:-1,hz=k==='e'||k==='w',lx=(P.x-o.x)*Math.cos(t)+(P.y-o.y)*Math.sin(t),ly=-(P.x-o.x)*Math.sin(t)+(P.y-o.y)*Math.cos(t),L0=hz?o.w:o.d,L=Math.max(4,Math.round((sg*(hz?lx:ly)/f+L0/2)*2)/2),sh=sg*(L-L0)/2*f;it[hz?'w':'d']=L;it.x=f2(o.x+(hz?sh*Math.cos(t):-sh*Math.sin(t)));it.y=f2(o.y+(hz?sh*Math.sin(t):sh*Math.cos(t)))}
   else if(drag.h.startsWith('s-')&&it.t==='img'){if(!drag.o){const b=visBox(it),k=drag.h.slice(2);drag.o={x:it.x,y:it.y,w:it.w,h:it.h,b,ax:k.includes('w')?b.x+b.w:b.x,ay:k.includes('n')?b.y+b.h:b.y,sx:k.includes('w')?-1:1,sy:k.includes('n')?-1:1}}
    const o=drag.o,dw=o.b.w,dh=o.b.h,vx=(P.x-o.ax)*o.sx,vy=(P.y-o.ay)*o.sy,k=Math.max(.05,(vx*dw+vy*dh)/(dw*dw+dh*dh)),cx=o.x+o.w/2,cy=o.y+o.h/2,ncx=o.ax+(cx-o.ax)*k,ncy=o.ay+(cy-o.ay)*k;
@@ -984,7 +984,7 @@ function selPane(){
  <h5>Shortcuts</h5><div class="keys"><kbd>V</kbd>Select<kbd>W</kbd>Walls<kbd>L</kbd>Lines<kbd>K</kbd>Switch leg<kbd>R</kbd>Home run<kbd>T</kbd>Text<kbd>C</kbd>Callout<kbd>M</kbd>Dimension<kbd>[ ]</kbd>Rotate 90°<kbd>⌘D</kbd>Duplicate<kbd>⌘Z</kbd>Undo<kbd>Space</kbd>Hold to pan<kbd>⌘ scroll</kbd>Zoom</div>`;
  const del=F.acts([['dup','Duplicate'],['front','Bring to front'],['back','Send to back'],['del','Delete','danger']]);
  if(items.length>1){const syms=items.filter(i=>i.t==='sym');return `<h3>${items.length} items selected</h3>${syms.length===items.length?swapHTML(syms[0].k,syms.length):''}${syms.length?F.text('Label all symbols (circuit)','lab','')+F.sel('Label text size, all','lfs',syms[0].lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']]):''}${F.acts([['rotL','Rotate −90°'],['rotR','Rotate +90°']])}${items.some(i=>i.t==='line')?linePick(items.find(i=>i.t==='line'))+F.acts([['towall','Turn lines into walls'],...(items.filter(i=>i.t==='line').length>1?[['joinrun','Join into one conduit run']]:[])]):''}${items.some(i=>i.t==='wall')?F.acts([['toline','Turn walls into lines']]):''}${del}`}
- const it=items[0];let o=`<h3>${it.t==='sym'?esc(SYM[it.k]?.n||'Symbol'):it.t==='run'?rk(it).n:NAMES[it.t]}</h3>`;
+ const it=items[0];let o=`<h3>${it.t==='sym'?esc(SYM[it.k]?.n||'Symbol'):it.t==='run'?rk(it).n:pcName(it)||NAMES[it.t]}</h3>`;
  switch(it.t){
  case 'sym':o+=swapHTML(it.k)+F.text('Label (circuit #, height, note)','lab',it.lab,'e.g. A-12 or 48" AFF')+F.sel('Label text size','lfs',it.lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']])+`<div class="row">${F.num('Rotation°','r',it.r||0,15)}${F.sel('Size','sz',it.sz||1,[[.8,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-large']])}</div>`+(it.k==='panel'||it.k==='evse'||it.k==='sub'?F.sel('Location','est',it.est||'0',PS_EST):'')+F.acts([['rotL','↺ 90°'],['rotR','↻ 90°']])+`<p class="empty" style="font-size:12px">Labels stay upright. Rotating moves the label to the other side.</p>`;break;
  case 'wire':o+=F.sel('Type','st',it.st,[['leg','Switch leg (dashed arc)'],['hr','Home run (arrow to panel)']])+F.num('Bend (drag the yellow handle)','bend',it.bend,2)+F.text('Label','lab',it.lab,it.st==='hr'?'Circuit, e.g. A-12':'e.g. 14/3')+(it.st==='hr'?F.num('Conductor ticks','ticks',it.ticks||0,1,0):'')+F.acts([['flip','Flip arc'],['straight','Straighten']]);break;
