@@ -71,6 +71,9 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 .fld>span{font-size:12px;color:var(--mut)}
 .fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
 .fld textarea{resize:vertical;min-height:70px;line-height:1.35}
+.pkown{display:flex;gap:6px;align-items:center}.pkown input{flex:1}.pkown .btn{flex:none}
+.pkrm{border:0;background:none;color:var(--danger);font-size:12px;text-align:left;padding:4px 0;cursor:pointer;justify-self:start;align-self:flex-start}
+.pkd{border:1px solid var(--line);border-radius:8px;padding:0 10px}.pkd>summary{cursor:pointer;padding:9px 0;font-weight:600;font-size:13px}.pkd>div{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
 .fld input,.fld select,.fld textarea,#symq{box-sizing:border-box}
 .chk{display:flex;gap:8px;align-items:center;font-size:13px}
@@ -206,10 +209,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=24</script>
+<script>window.APP_VER=25</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=5"></script><script src="solar-sheets.js?v=13"></script><script src="plan-set.js?v=15"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=16"></script><script src="equip.js?v=1"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -399,7 +402,7 @@ function sampleEv(){
  addTo(p,{t:'callout',x:560,y:598,ax:648,ay:532,fs:8,s:'Existing 200A main panel'});
  addTo(p,{t:'callout',x:745,y:556,ax:716,ay:500,fs:8,s:'',tag:'ev-evse'});
  writeEv(p,true);return p;}
-function openProject(id){const p=LS.get('glp.p.'+id,null);if(!p){toast('That project could not be found.');return}
+function openProject(id){S.pkOpen=S.pkTxt='';S.evSp=false;const p=LS.get('glp.p.'+id,null);if(!p){toast('That project could not be found.');return}
  if(typeof CLOUD!=='undefined'){CLOUD.base=CLOUD.base||{};if(CLOUD.base[id]==null)CLOUD.base[id]=p.updated||0}
  S.stepTip=null;S.p=p;S.sel.clear();S.undo=[];S.redo=[];S.draft=null;setTool('select');document.getElementById('pname').value=p.name;svcMode(p.kind==='svc');document.querySelector('.tab[data-tab="ev"]').textContent=p.kind==='pv'?'Solar':'EV permit';fit();renderAll();LS.set('glp.last',id)}
 function newProject(kind){const p=blankProject(kind,kind==='ev'?'New EV charger permit':kind==='pv'?'New solar permit':kind==='svc'?'New service plan':'New floor plan');if(kind==='svc')p.svc=null;else if(kind==='pv')pvTemplate(p);else kind==='ev'?evTemplate(p):planTemplate(p);
@@ -1006,15 +1009,20 @@ function sheetPane(){const sh=S.p.sheet,img=(src,h)=>`<img src="${src}" alt="" s
  ${F.chk('Keep walls straight (0°, 45°, 90°). Hold Shift for any angle.','sh.ortho',sh.ortho!==false)}${F.chk('Auto 3-way / 4-way switches when two or more switches share the same lights','sh.autoSw',sh.autoSw!==false)}${F.chk('Show grid on screen','sh.grid',sh.grid)}`}
 function evPane(){psLc();psFeedNote();const e=S.p.ev,c=evCalc(e);
  return `${S.p.kind==='ev'?psUpCard()+psEvSteps():''}<p class="empty" style="font-size:13px">The scope of work, specifications and callouts on the sheet update while you type.</p>
- ${F.text('Charger make / model','e.charger',e.charger)}<div class="row">${F.num('Charger output (A)','e.amps',e.amps,1,6)}${F.num(evSrc(e).sub?'Sub panel to EVSE (ft)':'Panel to EVSE (ft)','e.dist',e.dist,1,1)}</div><div class="row">${F.num('Breaker (A), blank = auto','e.brk',e.brk||'',5,0)}${F.sel('Wire size','e.wire',e.wire||'',[['','Auto (code min.)'],...AWG.slice(2).map(g=>[g,'#'+g])])}</div><div class="row">${F.num('Max voltage drop %, 0 = off','e.vdMax',e.vdMax??3,.5,0)}${F.sel('Conduit size','e.csize',e.csize||'',[['','Auto (smallest)'],...RACE.emt.s.map(([t])=>[t,t])])}</div>
- ${F.text('EVSE location (reads in scope)','e.loc',e.loc)}${F.sel('Charger is fed from','e.fed',e.fed||'main',[['main','Main panel'],['sub','Existing sub panel'],['new','New sub panel']])}${F.text(evSrc(e).sub?'Main panel description':'Panel description','e.panel',e.panel)}${evSrc(e).sub?`<div class="row">${F.num('Breaker feeding sub panel (A)','e.subA',e.subA||'',5,0)}${F.num(e.fed==='new'?'Other loads on it (A), if any':'Load already on it (A)','e.subLd',e.subLd??'',1,0)}</div>${F.text('Sub panel description (blank = auto)','e.sub',e.sub||'','e.g. 100A sub panel in garage')}${e.fed==='new'?`<div class="row">${F.sel('Feeder type','e.subM',e.subM||'emt',[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable']])}${F.sel('Feeder wire','e.subG',e.subG||'',[['','Auto (code min.)'],...FAWG.map(g=>[g,'#'+g])])}</div><div class="row">${F.sel('Feeder conduit','e.subC',e.subC||'',[['','Auto (smallest)'],...RACE.emt.s.slice(1).map(([t])=>[t,t])])}${F.num('Main to sub panel (ft)','e.subD',e.subD||'',1,0)}</div>`:''}${F.text(e.fed==='new'?'Feeder, only if you want your own text':'Feeder wire and conduit (optional)','e.subW',e.subW||'','e.g. 1" EMT, (3) #3 THHN, (1) #8 ground')}`:''}
- <div class="row">${F.sel('Wiring method','e.method',e.method,[['emt','EMT + THHN'],['emtmc','EMT outside, MC inside'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div><div class="row">${F.sel('Ground wire','e.gnd',e.gnd||'',[['','Auto (code min.)'],...['10','8','6','4'].map(g=>[g,'#'+g])])}<span></span></div>
- ${F.chk('Outdoor installation','e.outdoor',e.outdoor)}${F.chk('Include neutral (NEMA 14-50 receptacle)','e.neutral',e.neutral)}
- ${F.chk('Load management device (EVEMS)','e.lmd',e.lmd)}${e.lmd?F.text('Device make / model','e.lmdName',e.lmdName||'','e.g. Tesla Neurio, DCC-12, Wallbox Power Boost'):''}
+ <h5>Charger</h5>${PM('Charger','e.mdl',psMdl(e),'chg')}${psMdl(e)==='other'?F.text('Charger make and model','e.charger',e.charger):''}
+ ${PN('Output','e.amps',e.amps,evAmpList(evMod(psMdl(e)),e.amps),' A','')}
+ ${PK('Location (reads in the scope)','e.loc',e.loc,'loc')}<div class="row">${F.num(evSrc(e).sub?'Sub panel to charger (ft)':'Panel to charger (ft)','e.dist',e.dist,1,1)}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div>${F.chk('Outdoors','e.outdoor',e.outdoor)}
+ <h5>Power from</h5>${F.sel('Charger is fed from','e.fed',e.fed||'main',[['main','Main panel'],['sub','Existing sub panel'],['new','New sub panel']])}${evMainH(e,evSrc(e).sub?'Main panel':'Existing panel')}${evSrc(e).sub?evSubH(e)+(e.fed==='new'?`<div class="row">${F.sel('Feeder type','e.subM',e.subM||'emt',[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable']])}${F.num('Main to sub panel (ft)','e.subD',e.subD||'',1,0)}</div>`:''):''}
+ <h5>Wiring</h5>${F.sel('Wiring method','e.method',e.method,[['emt','EMT + THHN'],['emtmc','EMT outside, MC inside'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}
+ <details class="pkd" data-keep="evMore"${S.evMore?' open':''}><summary>${(n=>'Breaker, wire and conduit sizes ('+(n?n+' set by you':'automatic')+')')([e.brk,e.wire,e.csize,e.gnd,...(e.fed==='new'?[e.subG,e.subC,e.subW]:[])].filter(q=>q&&q!=='0').length)}</summary><div>
+ <div class="row">${PN('Breaker','e.brk',e.brk||'',[15,20,30,35,40,50,60,70,80,90,100],' A','Auto')}${F.sel('Wire size','e.wire',e.wire||'',[['','Auto (code min.)'],...AWG.slice(2).map(g=>[g,'#'+g])])}</div><div class="row">${F.sel('Conduit size','e.csize',e.csize||'',[['','Auto (smallest)'],...RACE.emt.s.map(([t])=>[t,t])])}${F.sel('Ground wire','e.gnd',e.gnd||'',[['','Auto (code min.)'],...['10','8','6','4'].map(g=>[g,'#'+g])])}</div><div class="row">${F.num('Max voltage drop %, 0 = off','e.vdMax',e.vdMax??3,.5,0)}<span></span></div>
+ ${e.fed==='new'?`<div class="row">${F.sel('Feeder wire','e.subG',e.subG||'',[['','Auto (code min.)'],...FAWG.map(g=>[g,'#'+g])])}${F.sel('Feeder conduit','e.subC',e.subC||'',[['','Auto (smallest)'],...RACE.emt.s.slice(1).map(([t])=>[t,t])])}</div>`:''}${evSrc(e).sub?F.text(e.fed==='new'?'Feeder, only if you want your own text':'Feeder wire and conduit (optional)','e.subW',e.subW||'','e.g. 1" EMT, (3) #3 THHN, (1) #8 ground'):''}
+ ${F.chk('Include neutral','e.neutral',e.neutral)}</div></details>
+ ${F.chk('Load management device (EVEMS)','e.lmd',e.lmd)}${e.lmd?PK('Device','e.lmdName',e.lmdName||'','lmd'):''}
  <div id="evstale">${psStaleRow()}</div><div class="res" id="evres">${evRes(c)}</div>
  <div class="acts">${psWriteBtn()}<button class="btn sm" data-act="evsyms">Add panel, EVSE, car</button><button class="btn sm" data-act="lc">Load calculation${S.p.lc&&S.p.lc.on?' (in the PDF)':''}</button><button class="btn sm" data-act="evcall">Add conduit callout</button>${e.lmd?'<button class="btn sm" data-act="evlmd">Add load management device</button>':''}</div>
  <p class="empty" style="font-size:12px">Breaker = output × 125%. Conductors per CEC 310.16 (75°C THHN and MC, 60°C NM-B), ground per 250.122, conduit fill per Chapter 9 at 40%. Check the result against the job before you submit.</p>${S.p.kind==='ev'?psEvInfo()+pvSpecPane():''}`}
-function evRes(c){return evSubWarn(S.p.ev,c)+psLenHint()+`<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}${c.gOwn?` (min. #${c.gMin})`:''}</b>${c.gLow?`<span class="warn">That ground is smaller than the #${c.gMin} minimum. Using #${c.gMin}.</span>`:''}${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
+function evRes(c){return evSubWarn(S.p.ev,c)+(S.p.kind==='ev'&&evSrc(S.p.ev).sub?evSubSmall(S.p.ev):'')+psLenHint()+`<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}${c.gOwn?` (min. #${c.gMin})`:''}</b>${c.gLow?`<span class="warn">That ground is smaller than the #${c.gMin} minimum. Using #${c.gMin}.</span>`:''}${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
 function takePane(){const counts={};S.p.items.filter(i=>i.t==='sym').forEach(i=>counts[i.k]=(counts[i.k]||0)+1);
  const legs=S.p.items.filter(i=>i.t==='wire'&&i.st!=='hr').length,hrs=S.p.items.filter(i=>i.t==='wire'&&i.st==='hr');
  const rl=r=>r.pts.reduce((b,q,k)=>k?b+Math.hypot(q.x-r.pts[k-1].x,q.y-r.pts[k-1].y):0,0),len=st=>(st==='conduit'?S.p.items.filter(i=>i.t==='line'&&i.st==='conduit').reduce((a,i)=>a+Math.hypot(i.x2-i.x1,i.y2-i.y1),0):0)+S.p.items.filter(i=>i.t==='run'&&(i.kind||'conduit')===st).reduce((a,r)=>a+rl(r),0)/1,lenF=st=>len(st)/sc().ppf;
@@ -1318,7 +1326,7 @@ function generateHouse(o){
  if(lay==='right')add({t:'legend',x:AX1-210,y:AY0,cols:1});else add({t:'legend',x:AX0,y:Y(fy1)+6,cols:2});
  return {p,area,Wt,D,ppf}}
 /* ---- EV site from description ---- */
-const CHARGERS=[[/tesla|wall connector/,'Tesla Wall Connector'],[/chargepoint/,'ChargePoint Home Flex'],[/emporia/,'Emporia EV Charger'],[/wallbox|pulsar/,'Wallbox Pulsar Plus'],[/juicebox|enel/,'JuiceBox'],[/grizzl/,'Grizzl-E'],[/ford|charge station pro/,'Ford Charge Station Pro'],[/rivian/,'Rivian Wall Charger'],[/autel|maxicharger/,'Autel MaxiCharger'],[/lucid/,'Lucid Connected Home Charger'],[/gm |ultium|energy/,'GM Energy PowerUp']];
+const CHARGERS=[[/tesla|wall connector/,'Tesla Wall Connector'],[/chargepoint/,'ChargePoint Home Flex'],[/emporia/,'Emporia Classic EV Charger'],[/wallbox|pulsar/,'Wallbox Pulsar Plus'],[/juicebox|enel/,'JuiceBox'],[/grizzl/,'Grizzl-E Classic'],[/ford|charge station pro/,'Ford Charge Station Pro'],[/rivian/,'Rivian Wall Charger'],[/autel|maxicharger/,'Autel MaxiCharger Home 50A'],[/lucid/,'Lucid Connected Home Charger'],[/gm |ultium|energy/,'GM Energy PowerUp']];
 function parseEv(t){const orig=' '+String(t||'')+' ';t=orig.toLowerCase();const o={};let m;
  if(/14-50|nema|receptacle|outlet|plug/.test(t)){o.charger='NEMA 14-50 receptacle';o.neutral=true;o.amps=40}
  for(const [re,n] of CHARGERS)if(re.test(t)){o.charger=n;break}
@@ -1377,7 +1385,7 @@ function genModal(type){const m=document.getElementById('modal');S.genType=type|
  <div class="g2">${gn('Wall receptacles every (ft)','gen',g.gen)}${gn('Counter receptacles every (in)','counter',g.counter)}</div>
  <div class="g2">${gc('Laundry room','laundry',g.laundry)}${gc('Separate dining room','dining',g.dining)}${gc('EV charger in garage','ev',g.ev)}${gc('Exterior receptacles, porch light','exterior',g.exterior)}</div>
  <p class="genmsg">Makes a one-story starting layout. Then drag walls and devices to match the real house. Bedrooms with 0 recessed get a fan with light.</p>`;
- const evf=`<div class="g2">${gt('Charger make / model','charger',e.charger)}${gn('Charger output (A)','amps',e.amps)}</div>
+ const evf=`<div class="g2">${gs('Charger','charger',e.charger,[...new Set([e.charger,...mdAll('chg').map(m=>m.c)])].map(c=>[c,c]).concat([['__add','+ Add one not on the list…']]))}${gn('Charger output (A)','amps',e.amps)}</div>
  <div class="g3">${gn('Breaker (A), blank = auto','brk',e.brk||'',5)}${gs('Wire size','wire',e.wire||'',[['','Auto (code min.)'],...AWG.slice(2).map(g=>[g,'#'+g])])}${gn('Max voltage drop %','vdMax',e.vdMax??3,.5)}</div>
  <div class="g2">${gs('Conduit size','csize',e.csize||'',[['','Auto (smallest)'],...RACE.emt.s.map(([t])=>[t,t])])}<span></span></div>
  <div class="g2">${gs('Charger location','loc',e.loc,[['outside','Outside, on garage wall'],['inside','Inside the garage'],['pedestal','Pedestal in driveway']])}${gn('Panel to charger (ft)','dist',e.dist)}</div>
@@ -1394,12 +1402,13 @@ function genModal(type){const m=document.getElementById('modal');S.genType=type|
  <footer><button class="btn pri" data-g="go">Create drawing</button><button class="btn" data-g="close">Cancel</button></footer></div>`;m.hidden=false;
  const ta=document.getElementById('gText');let tm;ta.oninput=()=>{S.genDirty=true;clearTimeout(tm);tm=setTimeout(()=>genRead(true),450)};
  m.querySelectorAll('.gen input:not(#gText),.gen select,.gen textarea:not(#gText)').forEach(el=>{el.addEventListener('input',()=>{el.dataset.manual=1;genSummary()});el.addEventListener('change',()=>{el.dataset.manual=1;genSummary()})});
+ {const c=document.getElementById('g_charger');if(c)c.addEventListener('change',()=>{if(c.value==='__add'){const i=document.createElement('input');i.id='g_charger';i.placeholder='Make and model';i.dataset.manual=1;c.replaceWith(i);i.focus();return}const m=mdAll('chg').find(x=>x.c===c.value),a=genVal('amps');if(m&&m.d.max&&+a.value>m.d.max)a.value=m.d.max;if(m)genVal('neutral').checked=!!m.nt;genSummary()})}
  genRead(true,true)}
 function genVal(id){return document.getElementById('g_'+id)}
 function genSummary(){const r=document.getElementById('gRes');if(!r)return;const v=genVal;const c=evCalc({amps:+v('amps').value||0,brk:+v('brk').value||0,method:v('method').value,neutral:v('neutral').checked,dist:+v('dist').value||0,wire:v('wire').value,vdMax:v('vdMax').value,csize:v('csize').value});
  r.innerHTML=evRes(c)+`<span>Conductors</span><b style="grid-column:2;white-space:normal">${esc(c.cond)}</b>`+(v('addr').value.trim()?'':'<span class="warn">No property address yet. Add it to the description or the box above.</span>')}
 function genRead(silent,first){const T=S.genType,txt=document.getElementById('gText').value,v=genVal,set=(k,val)=>{const el=v(k);if(!el||el.dataset.manual)return false;
-  if(el.type==='checkbox'){if(el.checked!==!!val){el.checked=!!val}}else if(String(el.value)!==String(val)){el.value=val;if(!first)el.animate([{background:'rgba(242,183,5,.45)'},{background:'transparent'}],{duration:900})}return true};
+  if(el.type==='checkbox'){if(el.checked!==!!val){el.checked=!!val}}else if(String(el.value)!==String(val)){if(k==='charger'&&el.tagName==='SELECT'&&![...el.options].some(o=>o.value===val))el.add(new Option(val,val),0);el.value=val;if(!first)el.animate([{background:'rgba(242,183,5,.45)'},{background:'transparent'}],{duration:900})}return true};
  S.genDirty=false;
  if(T==='ev'){const r=parseEv(txt),found=[],miss=[];
   const chk=(k,val,label)=>{if(val!=null&&val!==''&&!(typeof val==='number'&&isNaN(val))){set(k,val);found.push(label)}else miss.push(label.split(' ')[0])};
@@ -1601,7 +1610,7 @@ async function initCloud(){if(!window.claude||!window.claude.use){setSync('local
  try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user){setSync('local');return}const uid=await user.id();if(!uid){setSync('local');return}
   CLOUD.db=db;CLOUD.uid=uid;CLOUD.assets=await claude.use('assets').catch(()=>null);
   const [ss,is]=await Promise.all([withRetry(()=>setRef().get()),withRetry(()=>ixRef().get())]);CLOUD.ok=true;setTimeout(()=>{try{window.svcBak&&svcBak.flush()}catch(e){}},1500);
-  if(ss.exists){const s=await unpack(JSON.parse(JSON.stringify(ss.data().set||{})));SET=Object.assign({},DEF_SET,s);const fx=fixAddr(SET);LS.set('glp.settings',SET);if(fx)cloudSaveSettings()}
+  if(ss.exists){const s=await unpack(JSON.parse(JSON.stringify(ss.data().set||{})));const eq0=SET.eq;SET=Object.assign({},DEF_SET,s);if(eq0){SET.eq=eqMerge(eq0,s.eq);if(JSON.stringify(SET.eq)!==JSON.stringify(s.eq))cloudSaveSettings()}const fx=fixAddr(SET);LS.set('glp.settings',SET);if(fx)cloudSaveSettings()}
   else if(SET.logo||SET.sig||JSON.stringify(SET)!==JSON.stringify(Object.assign({},DEF_SET,{keep:SET.keep})))cloudSaveSettings();
   CLOUD.list=is.exists?(is.data().list||[]):[];setSync('synced');
   const loc=index(),onlySamples=loc.every(x=>/^Sample:/.test(x.name)),localOnly=loc.filter(x=>!CLOUD.list.some(c=>c.id===x.id)&&!/^Sample:/.test(x.name));
