@@ -12,7 +12,7 @@ function inlineEdit(id,isNew){inlineDone();const it=byId(id);if(!it||it.lock||!I
  t.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();inlineDone(true)}else if(e.key==='Enter'&&!e.shiftKey&&it.t!=='note'){e.preventDefault();inlineDone()}};
  t.onblur=()=>inlineDone()}
 function inlineDone(cancel){const E=IED;if(!E)return;IED=null;E.t.onblur=null;E.t.remove();const o=byId(E.id);if(!o)return;
- if(cancel&&!E.isNew)o[E.k]=E.was;const empty=!String(o[E.k]||'').trim();
+ if(cancel&&!E.isNew)o[E.k]=E.was;else if(o[E.k]!==E.was)o[E.k]=tdFor(E.k)(o[E.k]);const empty=!String(o[E.k]||'').trim();
  if(empty&&E.isNew){S.p.items=S.p.items.filter(i=>i!==o);S.sel.delete(o.id);S.undo.pop()}
  else if(empty&&o.t==='callout')o[E.k]=E.was;
  else if(empty&&o.t==='text'){o[E.k]=E.was;S.sel=new Set([o.id]);if(E.snapped)S.undo.pop();delSel();return}
