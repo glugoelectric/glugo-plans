@@ -195,6 +195,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
   <button data-m="bg">Add background image from file</button>
 </div>
 <div id="pv" class="pv" hidden><header><b>Print preview <small id="pvInfo"></small></b>
+ <select id="pvCopy" aria-label="Copy" style="border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:5px 8px"><option value="city">City copy</option><option value="cust">Customer copy</option></select>
  <select id="pvPaper" aria-label="Paper size" style="border:1px solid var(--line);background:var(--panel2);border-radius:7px;padding:5px 8px"><option value="tabloid">11 x 17 (Tabloid)</option><option value="letter">8.5 x 11 (Letter)</option></select>
  <button class="btn sm" id="pvFit">Fit</button><button class="btn sm" id="pvFull">Actual size</button><button class="btn sm pri" id="pvPdf">Export PDF</button><button class="btn sm" id="pvClose">Close</button></header>
  <div class="pvbody" id="pvBody"></div></div>
@@ -205,10 +206,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=9</script>
+<script>window.APP_VER=10</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=3"></script><script src="solar-sheets.js?v=4"></script>
+<script src="solar.js?v=3"></script><script src="solar-sheets.js?v=5"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -573,7 +574,7 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
  if(stamp>0){if(!ex)o+=`<rect x="${x+6}" y="${M+6}" width="${w-12}" height="${stamp-12}" fill="none" stroke="#9fb0bd" stroke-width=".6" stroke-dasharray="4 3"/><text x="${xc}" y="${M+stamp/2-2}" font-size="7" fill="#8796a1" text-anchor="middle">SPACE RESERVED FOR</text><text x="${xc}" y="${M+stamp/2+8}" font-size="7" fill="#8796a1" text-anchor="middle">CITY APPROVAL STAMP</text>`;
   if(sh.stampLabel)o+=TX(sh.stampLabel,xc,M+14,7.5,'middle',1);if(!ex)Z(M,stamp,'stamp');y+=stamp;o+=hl(y)}
  o+=(pvIs()?T_('CONTRACTOR',xc,y+17,10,1,'middle',PVG):TX('CONTRACTOR',xc,y+17,10,'middle',1))+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
- [SET.addr1,SET.addr2,SET.phone,SET.email].forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),i<2?6.5:Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
+ (S._cust?[SET.phone,SET.email]:[SET.addr1,SET.addr2,SET.phone,SET.email]).forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),i<2&&!S._cust?6.5:Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
  if(logoH>=40){o+=hl(y);if(logoSrc())o+=fitImg(logoSrc(),x+12,y+6,w-24,logoH-12);else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
  if(!ex&&logoH>=40)Z(y,logoH,'logo');y+=logoH;o+=hl(y);
  const lic=String(SET.license||'').split('\n');lic.forEach((t,i)=>o+=TX(t,xc,y+23-(lic.length-1)*6+i*12,Math.min(9.5*TBK(),11.5)));if(!ex)Z(y,SEC.lic,'license');y+=SEC.lic;o+=hl(y);
@@ -1095,15 +1096,20 @@ async function saveFile(filename,data){
  catch(err){if(err&&err.code==='declined'){toast('Save canceled');return}if(err&&err.code==='rate_limited'){toast('A save prompt is already open');return}
   if(err&&err.code&&!['unavailable','not_granted','capability_disabled','capability_removed'].includes(err.code)){toast('Could not save: '+(err.message||err.code));return}}
  const blob=data instanceof Blob?data:new Blob([data]);const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
-async function exportPDF(){
+/* customer copy: same plans without the business address (and without the solar permit checklist) */
+const asCopy=(cust,fn)=>{S._cust=!!cust;try{return fn()}finally{S._cust=false}};
+function pdfModal(){const m=document.getElementById('modal'),pv=S.p.kind==='pv',row=(k,t,d,c)=>`<div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><div style="flex:1;min-width:0"><b>${t}</b><div style="font-size:12.5px;color:var(--mut)">${d}</div></div><button class="btn sm ${c}" data-copy="${k}">Export</button></div>`;
+ m.innerHTML=`<div class="dlg" role="dialog" aria-label="Export PDF" style="width:min(420px,100%)"><header><button class="btn sm" data-copy="x" aria-label="Close">✕</button><h2>Export PDF</h2><span style="width:34px"></span></header><div class="gen">${row('city','City copy','Every sheet, with your business address','pri')}${row('cust','Customer copy',pv?'No address and no permit checklist':'Same plans, no address','pri')}</div></div>`;
+ m.hidden=false;m.querySelector('.dlg').onclick=e=>{const b=e.target.closest('[data-copy]');if(!b)return;m.hidden=true;if(b.dataset.copy!=='x')exportPDF(b.dataset.copy==='cust')}}
+async function exportPDF(cust){cust=cust===true;
  if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF tools did not load. Check your connection and reload.');return}
  const btn=document.getElementById('bPdf');btn.disabled=true;btn.textContent='Building PDF…';
- try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';if(pvIs())await pvReady();const pvPg=S.p.kind==='pv'?pvPages():null;host.innerHTML=pvPg?pvPg[0]:exportSVGString();document.body.appendChild(host);
+ try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';if(pvIs())await pvReady();const pvPg=S.p.kind==='pv'?asCopy(cust,pvPages):null;host.innerHTML=pvPg?pvPg[0]:asCopy(cust,exportSVGString);document.body.appendChild(host);
   const P=paper(),el=host.querySelector('svg');const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:[P.w,P.h]});
   await doc.svg(el,{x:0,y:0,width:P.w,height:P.h});host.remove();
   if(pvPg)for(const pg of pvPg.slice(1)){const h3=document.createElement('div');h3.style.cssText=host.style.cssText;h3.innerHTML=pg;document.body.appendChild(h3);doc.addPage([P.w,P.h],'landscape');await doc.svg(h3.querySelector('svg'),{x:0,y:0,width:P.w,height:P.h});h3.remove()}
-  if(S.p.lc&&S.p.lc.on){const h2=document.createElement('div');h2.style.cssText=host.style.cssText;h2.innerHTML=loadSVGString();document.body.appendChild(h2);doc.addPage([P.w,P.h],'landscape');await doc.svg(h2.querySelector('svg'),{x:0,y:0,width:P.w,height:P.h});h2.remove()}
-  await saveFile(fname('pdf'),doc.output('blob'))}
+  if(S.p.lc&&S.p.lc.on){const h2=document.createElement('div');h2.style.cssText=host.style.cssText;h2.innerHTML=asCopy(cust,loadSVGString);document.body.appendChild(h2);doc.addPage([P.w,P.h],'landscape');await doc.svg(h2.querySelector('svg'),{x:0,y:0,width:P.w,height:P.h});h2.remove()}
+  await saveFile(cust?fname('pdf').replace(/\.pdf$/,' - Customer copy.pdf'):fname('pdf'),doc.output('blob'))}
  catch(err){console.error(err);toast('PDF export failed. Try Export PNG from More ▾.')}
  finally{btn.disabled=false;btn.textContent='Export PDF'}}
 function exportPNG(){const svg=exportSVGString(),img=new Image(),url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
@@ -1484,14 +1490,14 @@ let pvMode='fit';
 function pvSize(){const b=document.getElementById('pvBody');b.querySelectorAll('svg').forEach(svg=>{
  const P=paper();if(pvMode==='fit'){const k=Math.min((b.clientWidth-48)/P.w,(b.clientHeight-48)/P.h);svg.style.width=Math.floor(P.w*k)+'px';svg.style.height=Math.floor(P.h*k)+'px'}
  else{svg.style.width=P.w/72+'in';svg.style.height=P.h/72+'in'}})}
-async function openPreview(lcOnly){if(pvIs())await pvReady();const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=(lcOnly&&!two?'':S.p.kind==='pv'?pvPages().join(''):exportSVGString())+(two||lcOnly?loadSVGString():'');
- document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${S.p.kind==='pv'?(pvSheets().length+(two?1:0))+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
-document.getElementById('bPrev').onclick=()=>openPreview();
+async function openPreview(lcOnly){if(pvIs())await pvReady();const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=asCopy(S.copy,()=>(lcOnly&&!two?'':S.p.kind==='pv'?pvPages().join(''):exportSVGString())+(two||lcOnly?loadSVGString():''));document.getElementById('pvCopy').value=S.copy?'cust':'city';
+ document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${S.p.kind==='pv'?(asCopy(S.copy,pvSheets).length+(two?1:0))+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
+document.getElementById('bPrev').onclick=()=>{S.copy=false;openPreview()};document.getElementById('pvCopy').onchange=e=>{S.copy=e.target.value==='cust';openPreview(S.pvLc)};
 document.getElementById('pvPaper').onchange=e=>{S.p.sheet.paper=e.target.value;queueSave();openPreview(S.pvLc);if(e.target.value==='letter')toast('Letter prints the sheet at 65%. Scaled drawings get a bar scale; the smallest notes get small.')};
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').hidden=true;
 document.getElementById('pvFit').onclick=()=>{pvMode='fit';pvSize()};
 document.getElementById('pvFull').onclick=()=>{pvMode='full';pvSize()};
-document.getElementById('pvPdf').onclick=()=>exportPDF();
+document.getElementById('pvPdf').onclick=()=>exportPDF(S.copy);
 addEventListener('resize',()=>{if(!document.getElementById('pv').hidden)pvSize()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('pv').hidden){document.getElementById('pv').hidden=true;e.stopImmediatePropagation()}},true);
 /* ============ cloud sync (Claude account, private per user) ============ */
@@ -1574,7 +1580,7 @@ document.getElementById('pname').oninput=e=>{if(S.p.sheet.pname===S.p.name)S.p.s
 document.getElementById('bProjects').onclick=projectsModal;
 
 document.getElementById('bUndo').onclick=undo;document.getElementById('bRedo').onclick=redo;
-document.getElementById('bPdf').onclick=exportPDF;
+document.getElementById('bPdf').onclick=pdfModal;
 document.getElementById('zIn').onclick=()=>{const r=rect();zoomAt(.8,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zOut').onclick=()=>{const r=rect();zoomAt(1.25,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zFit').onclick=fit;
