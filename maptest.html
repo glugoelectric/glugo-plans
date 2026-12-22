@@ -1,12 +1,16 @@
 <!doctype html><meta charset=utf-8><title>map test</title><input id=a style="width:400px"><button id=b>Go</button><span id=st></span><div id=o></div>
 <script>
-window.HSDBG=1;let G;const psAddr=()=>a.value,psParse=t=>({street:(t.split(',')[0].replace(/^\s*\d+\s+/,''))});
+window.HSDBG=1;let G;const PVM={x:lon=>lon*111319.49079,y:lat=>Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))*6378137,k:lat=>.3048/Math.cos(lat*Math.PI/180)};
+const blobToData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});async function pvMap(kind,g,wFt,hFt,px){const k=PVM.k(g.lat),x=PVM.x(g.lon),y=PVM.y(g.lat),b=[x-wFt*k/2,y-hFt*k/2,x+wFt*k/2,y+hFt*k/2].map(n=>n.toFixed(2)).join(',');let err;
+ for(const res of [.1493,.2986,.5972,1.1944]){const pw=Math.round(Math.min(px*1.35,wFt*k/res)),ph=Math.round(pw*hFt/wFt);if(wFt*k/res>px*1.36&&res<.29)continue;
+  try{const r=await fetch(`https://services.arcgisonline.com/ArcGIS/rest/services/${kind}/MapServer/export?bbox=${b}&bboxSR=3857&imageSR=3857&size=${pw},${ph}&format=jpg&f=image`);if(!r.ok)throw Error('map '+r.status);const bl=await r.blob();if(!/^image/.test(bl.type))throw Error('map type '+bl.type);return {src:await blobToData(bl),w:pw,h:ph}}catch(e){err=e}}throw err}
+const psAddr=()=>a.value,psParse=t=>({street:(t.split(',')[0].replace(/^\s*\d+\s+/,''))});
 async function pvGeo(){const r=await fetch('https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates',{method:'POST',body:new URLSearchParams({f:'json',singleLine:a.value,maxLocations:'1'})}),c=(await r.json()).candidates[0];return {a:a.value,lon:c.location.x,lat:c.location.y}}
-</script><script src="house.js?t=2"></script><script>
+</script><script src="house.js?t=3"></script><script>
 b.onclick=async()=>{const T0=Date.now();window.HSDBG=1;st.textContent='...';o.innerHTML='';try{const F=await hsFind(),W=190,S=4.6,k=.3048/Math.cos(F.org.lat*Math.PI/180),X=F.org.lon*Math.PI/180*6378137,Y=Math.log(Math.tan(Math.PI/4+F.org.lat*Math.PI/360))*6378137,h=W/2*k;
-const url='https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?f=image&format=jpg&bboxSR=102100&imageSR=102100&size=400,400&bbox='+[X-h,Y-h,X+h,Y+h].join(',');
+const url=(await pvMap('World_Imagery',F.org,W,W,900)).src;
 const q=(it,c)=>`<g transform="translate(${it.x} ${it.y}) rotate(${it.r})"><rect x="${-it.w/2}" y="${-it.d/2}" width="${it.w}" height="${it.d}" fill="none" stroke="${c}" stroke-width=".8"/>`;
-let s=`<svg width=874 height=874 viewBox="-95 -95 190 190"><image href="${url}" x=-95 y=-95 width=190 height=290 />`;
+let s=`<svg width=874 height=874 viewBox="-95 -95 190 190"><image href="${url}" x=-95 y=-95 width=190 height=390 />`;
 if(F.st)s+=q(F.st,'#0ff')+'</g>';if(F.lot)s+=`<polygon points="${F.lot.R.map(p=>p.join()).join(' ')}" fill="none" stroke="#39f" stroke-width="1"/>`;if(F.dr)s+=q(F.dr,'#ff0')+'</g>';
 {const m=hsTo({lon:HSDBG.o.lon,lat:HSDBG.o.lat})(F.org.lon,F.org.lat);HSDBG.B.forEach(b=>s+=`<polygon points="${b.R.map(p=>[p[0]-m[0],p[1]-m[1]].join()).join(' ')}" fill="none" stroke="#fff" stroke-width=".6"/>`);s+=`<circle cx=${-m[0]} cy=${-m[1]} r=2 fill=red />`}F.roofs.forEach(r=>s+=q(r,'#f33')+(r.sh==='flat'?'':`<path d="M${-r.w/2-(r.jn==='L'?r.d/2:0)},0H${r.w/2+(r.jn==='R'?r.d/2:0)}" stroke="#f0f" stroke-width=".8"/>`)+'</g>');o.innerHTML=s+'</svg>';
 st.textContent='ok t='+((Date.now()-T0)/1000).toFixed(1)+' fp='+HSDBG.fp+' pc='+HSDBG.pc+' exact='+F.exact+' apn='+F.apn+' roofs='+F.roofs.map(r=>[r.w,r.d,r.r,r.sh,r.jn].join(' ')).join(' | ')+' lot='+(F.lot?[F.lot.w,F.lot.d,F.lot.r].map(n=>n.toFixed(1)):'none')+' st='+!!F.st+' dr='+(F.dr?[F.dr.w,F.dr.d].map(n=>n.toFixed(0)):'none')}catch(e){st.textContent='ERR '+e.message}}
