@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=39</script>
+<script>window.APP_VER=40</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=21"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=3"></script><script src="menu.js?v=3"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=21"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="menu.js?v=3"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -1713,7 +1713,7 @@ function rkCalc(it){const ppf=sc().ppf,nts=S.p.sheet.scale==='nts',SV=S.p.kind==
     if(mat==='pvc'){const bends=cor.filter(k=>k.type==='bend').length+(dP>0?1:0)+(dC>0?1:0);add(`PVC ${size} 90° elbow`,bends);}
     const straps=pieces.reduce((a,l)=>a+(l<=6?1:2+Math.max(0,Math.ceil((l-6)/10-1e-6))),0);add(mat==='emt'?`1-hole strap EMT ${size}`:`PVC 2-hole strap ${size}`,straps);
     if(c){const wl=Math.ceil(total+2*mk),cols=['black','red'].concat(e.neutral||it.fd?['white']:[]);cols.forEach(col=>add(`THHN Cu #${c.wire} ${col}`,wl,'ft'));add(`THHN Cu #${c.g} green`,wl,'ft');}}
-  else if(mat==='mc'){const cl=Math.ceil(total+2*mk);add(c?`MC cable #${c.wire}/${e.neutral||it.fd?3:2} w/ground`:'MC cable',cl,'ft');add(`MC cable connector${c?'':''}`,2);
+  else if(mat==='mc'){const cl=Math.ceil(total+2*mk);add(c?`MC cable #${c.wire}/${e.neutral||it.fd?3:2} with #${c.gM||c.g} ground`:'MC cable',cl,'ft');add(`MC cable connector${c?'':''}`,2);
     add('MC cable strap / staple',Math.ceil(total/6-1e-6)+1);}
   return {L,total,horiz,dP,dC,mk,src,nts,ev,c,cor,secs,worst,size,mat,pieces,out};}
 const rkFt=x=>{const t=Math.round(x*12),f=Math.floor(t/12),i=t%12;return `${f}' ${i}"`;};

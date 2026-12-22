@@ -62,8 +62,9 @@ function rsMethod(){if(!rsOn())return;const E=S.p.ev,I=S.p.items,m=E.method;if(E
  const c=I.find(i=>i.t==='callout'&&i.tag==='ev-cond'),mc=I.filter(i=>i.t==='callout'&&i.tag==='ev-mc');if(m==='emtmc'){const L=rsPath();if(c&&!mc.length&&L.length&&!E.mcAdd){E.mcAdd=1;const mx=rsMixed(L),P=(mx?L.find(r=>r.kind==='mc'):L[0]).pts,a=P[0],b=P[1],C=I.filter(i=>i.t==='callout'&&/^ev-/.test(i.tag||'')&&Math.abs(i.x-c.x)<60),y=Math.max(...C.map(i=>+i.y+(String(i.s).split('\n').length-1)*10));addTo(S.p,{t:'callout',tag:'ev-mc',x:c.x,y:f2(y+34),ax:f2((a.x*3+b.x)/4),ay:f2((a.y*3+b.y)/4),fs:8,s:''})}}
  else{delete E.mcAdd;mc.forEach(i=>{if(!String(i.s||'').trim()||i.gen===i.s)I.splice(I.indexOf(i),1)})}}
 document.addEventListener('DOMContentLoaded',()=>{
- const o0=openProject;window.openProject=id=>{o0(id);setTimeout(rsOffer,600)};setTimeout(rsOffer,1500);
- const c0=commit,d0=delSel,l0=psLive,f0=psFed;
+ const o0=openProject,c0=commit,d0=delSel,l0=psLive,f0=psFed;
+ /* notes the app wrote match the other sheets as soon as a plan opens; his own wording stays */
+ const fresh=()=>{if(rsOn()&&!S.draft)l0()};window.openProject=id=>{o0(id);fresh();setTimeout(rsOffer,600)};setTimeout(()=>{fresh();rsOffer()},1500);
  window.commit=()=>{c0();rsSync()};
  window.psLive=()=>{rsMethod();l0()};
  window.psFed=v=>{if(v!=='main'||!rsOn()){f0(v);if(rsOn()&&v!=='main'){rsSub();psLive();commit();renderPane()}return}snap();rsMain();psLive();commit();renderPane()};
