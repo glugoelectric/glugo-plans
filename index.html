@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=32</script>
+<script>window.APP_VER=33</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=18"></script><script src="equip.js?v=1"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=18"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=1"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -703,9 +703,9 @@ function handlesSVG(){const u=upx(),r=6*u;let o='';
  return o}
 
 /* ============ undo ============ */
-function snap(){S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid}));if(S.undo.length>100)S.undo.shift();S.redo=[]}
-function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify({items:S.p.items,nid:S.p.nid}));const s=JSON.parse(S.undo.pop());S.p.items=s.items;S.p.nid=s.nid;S.sel.clear();commit()}
-function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid}));const s=JSON.parse(S.redo.pop());S.p.items=s.items;S.p.nid=s.nid;S.sel.clear();commit()}
+function snap(){S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet()}));if(S.undo.length>100)S.undo.shift();S.redo=[]}
+function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet()}));const s=JSON.parse(S.undo.pop());S.p.items=s.items;S.p.nid=s.nid;S.sel.clear();if(rsPut(s.ev)){psLive();if(S.tab==='ev')renderPane()}commit()}
+function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet()}));const s=JSON.parse(S.redo.pop());S.p.items=s.items;S.p.nid=s.nid;S.sel.clear();if(rsPut(s.ev)){psLive();if(S.tab==='ev')renderPane()}commit()}
 function commit(){render();queueSave();if(S.tab==='sel')renderPane();else if(S.tab==='take')renderPane()}
 
 /* ============ tools ============ */
