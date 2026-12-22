@@ -1,6 +1,6 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Map test</title><body style="margin:0"><div id="pane"></div>
 <label>Address <input id="a" size="50"></label><button id="go">Load</button> <button id="n">Next</button> <span id="st"></span><div id="o"></div>
 <script>const S={p:{kind:'pv',sheet:{addr:'',scale:'e'},pv:{},items:[]}};const toast=t=>st.textContent=t;const blobToData=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(f.result);f.onerror=j;f.readAsDataURL(b)});function pvD(){return S.p.pv}</script>
-<script src="solar-sheets.js?v=1"></script>
-<script>let L=[],i=0;const show=()=>{const m=L[i%L.length];o.innerHTML='';const im=new Image();im.src=m.src;im.style.cssText='position:fixed;left:0;top:0;z-index:9';o.append(im);im.onclick=()=>{i++;show()}};n.onclick=()=>{i++;show()};
-go.onclick=async()=>{try{S.p.sheet.addr=a.value;const g=await pvGeo();if(!g)return;L=[await pvMap('World_Street_Map',g,1000,456,1200),await pvMap('World_Imagery',g,520,237,1400),await pvMap('World_Imagery',g,120,110,1000)];st.textContent='ok '+JSON.stringify(g);show()}catch(e){st.textContent='ERR '+e.message}}</script>
+<script src="solar-sheets.js?v=t2"></script>
+<script>let L=[],i=0;const show=()=>{const m=L[i%L.length];o.innerHTML='';const im=new Image();im.src=m.src;im.style.cssText='width:1300px;position:fixed;left:0;top:0;z-index:9';o.append(im);im.onclick=()=>{i++;show()}};n.onclick=()=>{i++;show()};
+go.onclick=async()=>{try{S.p.sheet.addr=a.value;const g=await pvGeo();if(!g)return;L=[await pvMap('World_Street_Map',g,1000,456,1200),await pvMap('World_Imagery',g,520,237,1400),await pvMap('World_Imagery',g,120,110,1000)];st.textContent='ok '+JSON.stringify(L.map(m=>[m.w,m.h]));show()}catch(e){st.textContent='ERR '+e.message}}</script>
