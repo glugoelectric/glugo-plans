@@ -216,7 +216,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=33</script>
+<script>window.APP_VER=34</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
 <script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=18"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=1"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
@@ -1070,7 +1070,7 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
  switch(a){
  case 'cnpull':case 'cnbend':case 'cnauto':{if(it&&it.t==='run'&&S.actV!=null){snap();if(a==='cnauto')delete it['cn'+S.actV];else it['cn'+S.actV]=a.slice(2);commit();}break}
  case 'runcopy':case 'rkcopyall':{const L=a==='runcopy'&&it?rkCalc(it).L:rkAll();try{await navigator.clipboard.writeText(`${S.p.name}\n`+rkText(L));toast('Copied')}catch(_){toast('Copy is blocked here.')}break}
- case 'rkdist':{if(it&&it.t==='run'){S.p.ev.dist=Math.round(rkCalc(it).total);queueSave();renderPane();toast('EV worksheet run length set to '+S.p.ev.dist+' ft')}break}
+ case 'rkdist':{if(it&&it.t==='run'){snap();S.p.ev.dist=Math.round(rkCalc(it).total);psLive();queueSave();renderPane();toast('EV worksheet run length set to '+S.p.ev.dist+' ft')}break}
  case 'del':delSel();break;case 'dup':dupSel();break;case 'rotL':rotSel(-90);break;case 'rotR':rotSel(90);break;case 'rotH':matchHouse();break;
  case 'front':case 'back':{snap();const sel=S.p.items.filter(i=>S.sel.has(i.id)),rest=S.p.items.filter(i=>!S.sel.has(i.id));S.p.items=a==='front'?[...rest,...sel]:[...sel,...rest];commit();break}
  case 'flip':snap();it.bend=-it.bend;commit();break;case 'straight':snap();it.bend=0;commit();break;
