@@ -205,10 +205,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=8</script>
+<script>window.APP_VER=9</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=3"></script><script src="solar-sheets.js?v=3"></script>
+<script src="solar.js?v=3"></script><script src="solar-sheets.js?v=4"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -310,10 +310,12 @@ const CATS=[...new Set(SYMS.map(s=>s.c))];
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
  set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},
  del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const DEF_SET={keep:false,company:'GLugo Electric',addr1:'1575 Bondy Ln',addr2:'Tracy CA, 95376',phone:'408-391-1266',email:'gus@glugoelectric.com',
+const DEF_SET={keep:false,company:'GLugo Electric',addr1:'3213 Cato Ct',addr2:'Modesto, CA 95354',phone:'408-391-1266',email:'gus@glugoelectric.com',
  license:'California C-10\n1040558',prepared:'Gustavo Galeana',logo:'',sig:'',
  disclaimer:'Stamping of these plans and specifications is not an approval to violate any city policy or ordinance, county, state or federal law.'};
-let SET=Object.assign({},DEF_SET,LS.get('glp.settings',{}));
+/* the old Tracy address is replaced by the business mailing address wherever it was saved */
+const fixAddr=o=>{if(!/tracy/i.test((o.addr1||'')+' '+(o.addr2||'')))return false;o.addr1=DEF_SET.addr1;o.addr2=DEF_SET.addr2;return true};
+let SET=Object.assign({},DEF_SET,LS.get('glp.settings',{}));if(fixAddr(SET))LS.set('glp.settings',SET);
 const saveSet=()=>{if(!LS.set('glp.settings',SET))toast('Storage is full. Use a smaller logo or signature image.');if(typeof cloudSaveSettings==='function')cloudSaveSettings()};
 
 /* ============ state ============ */
@@ -571,7 +573,7 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
  if(stamp>0){if(!ex)o+=`<rect x="${x+6}" y="${M+6}" width="${w-12}" height="${stamp-12}" fill="none" stroke="#9fb0bd" stroke-width=".6" stroke-dasharray="4 3"/><text x="${xc}" y="${M+stamp/2-2}" font-size="7" fill="#8796a1" text-anchor="middle">SPACE RESERVED FOR</text><text x="${xc}" y="${M+stamp/2+8}" font-size="7" fill="#8796a1" text-anchor="middle">CITY APPROVAL STAMP</text>`;
   if(sh.stampLabel)o+=TX(sh.stampLabel,xc,M+14,7.5,'middle',1);if(!ex)Z(M,stamp,'stamp');y+=stamp;o+=hl(y)}
  o+=(pvIs()?T_('CONTRACTOR',xc,y+17,10,1,'middle',PVG):TX('CONTRACTOR',xc,y+17,10,'middle',1))+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
- [SET.addr1,SET.addr2,SET.phone,SET.email].forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
+ [SET.addr1,SET.addr2,SET.phone,SET.email].forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),i<2?6.5:Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
  if(logoH>=40){o+=hl(y);if(logoSrc())o+=fitImg(logoSrc(),x+12,y+6,w-24,logoH-12);else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
  if(!ex&&logoH>=40)Z(y,logoH,'logo');y+=logoH;o+=hl(y);
  const lic=String(SET.license||'').split('\n');lic.forEach((t,i)=>o+=TX(t,xc,y+23-(lic.length-1)*6+i*12,Math.min(9.5*TBK(),11.5)));if(!ex)Z(y,SEC.lic,'license');y+=SEC.lic;o+=hl(y);
@@ -1554,7 +1556,7 @@ async function initCloud(){if(!window.claude||!window.claude.use){setSync('local
  try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user){setSync('local');return}const uid=await user.id();if(!uid){setSync('local');return}
   CLOUD.db=db;CLOUD.uid=uid;CLOUD.assets=await claude.use('assets').catch(()=>null);
   const [ss,is]=await Promise.all([withRetry(()=>setRef().get()),withRetry(()=>ixRef().get())]);CLOUD.ok=true;setTimeout(()=>{try{window.svcBak&&svcBak.flush()}catch(e){}},1500);
-  if(ss.exists){const s=await unpack(JSON.parse(JSON.stringify(ss.data().set||{})));SET=Object.assign({},DEF_SET,s);LS.set('glp.settings',SET)}
+  if(ss.exists){const s=await unpack(JSON.parse(JSON.stringify(ss.data().set||{})));SET=Object.assign({},DEF_SET,s);const fx=fixAddr(SET);LS.set('glp.settings',SET);if(fx)cloudSaveSettings()}
   else if(SET.logo||SET.sig||JSON.stringify(SET)!==JSON.stringify(Object.assign({},DEF_SET,{keep:SET.keep})))cloudSaveSettings();
   CLOUD.list=is.exists?(is.data().list||[]):[];setSync('synced');
   const loc=index(),onlySamples=loc.every(x=>/^Sample:/.test(x.name)),localOnly=loc.filter(x=>!CLOUD.list.some(c=>c.id===x.id)&&!/^Sample:/.test(x.name));
