@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=36</script>
+<script>window.APP_VER=37</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=20"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=2"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=20"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=3"></script><script src="menu.js?v=3"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -983,7 +983,7 @@ function selPane(){
  case 'line':o+=linePick(it)+F.num('Weight (pt)','w',it.w||1.2,.2,.2)+F.text('Label along line','lab',it.lab)+lenField(it)+F.acts([['towall','Turn into wall'],['torun','Make bendable conduit run']]);break;
  case 'run':{const L=it.pts.reduce((a,q,i)=>i?a+Math.hypot(q.x-it.pts[i-1].x,q.y-it.pts[i-1].y):0,0),av=S.actV!=null&&S.actV<it.pts.length;
   o+=`<p class="empty" style="font-size:12.5px">Drag a white dot to move a bend or end. Drag a yellow + to add a bend there. Tap a white dot, then delete it below. Bends line up straight with their neighbors.</p>`+F.sel('Type','kind',it.kind||'conduit',[['conduit','Conduit (gray)'],['mc','MC cable'],['nm','Non-metallic (NM) cable']])+F.text('Label along run','lab',it.lab,it.kind==='mc'?'e.g. 6/2 MC':it.kind==='nm'?'e.g. 12/2 NM-B':'e.g. 3/4" EMT')+F.sel('Corners','rad',it.rad==null?7:it.rad,[[7,'Bender bends (smooth)'],[12,'Wide sweep'],[0,'Sharp']])+`<div class="row">${F.num('Weight (pt)','w',it.w||2.2,.2,.4)}<label class="fld"><span>Drawn length</span><input value="${esc(ftIn(L))}" disabled></label></div>`
-   +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),...(av&&S.actV>0&&S.actV<it.pts.length-1?[['splitrun','Split here (MC / conduit)']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
+   +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
  case 'pvarr':o+=pvArrPane(it);break;case 'pvroof':case 'pvobs':case 'pveqp':case 'pvnote':case 'pvidx':case 'pvsite':o+=pvItemPane(it);break;
  case 'door':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°'],['flipd','Flip swing']]);break;
  case 'win':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°']]);break;
@@ -1084,7 +1084,6 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
   if(!S.p.items.some(i=>i.tag==='ev-lmd'))addTo(S.p,{t:'callout',x:60,y:500,ax:x-12,ay:y,fs:8,s:'',tag:'ev-lmd'});writeEv(S.p,true);S.sel=new Set([l.id]);commit();toast('Load management device added next to the panel. Drag it where it goes.');break}
  case 'lc':lcModal();break;
  case 'square':{snap();const pt=it.pts;for(let i=1;i<pt.length;i++){const a=pt[i-1],b=pt[i];if(Math.abs(b.x-a.x)>=Math.abs(b.y-a.y))b.y=a.y;else b.x=a.x}commit();break}
- case 'splitrun':{if(it&&it.t==='run'&&S.actV>0&&S.actV<it.pts.length-1)rsSplit(it,S.actV);break}
  case 'delv':{if(it.pts.length>2&&S.actV!=null){snap();it.pts.splice(S.actV,1);S.actV=null;commit()}break}
  case 'revrun':{snap();const pts=it.pts,nw=[];for(let i=1;i<pts.length;i++)nw.push(addTo(S.p,{t:'line',x1:pts[i-1].x,y1:pts[i-1].y,x2:pts[i].x,y2:pts[i].y,st:'conduit',w:1.8,lab:i===1?it.lab:''}));S.p.items=S.p.items.filter(i=>i!==it);S.sel=new Set(nw.map(i=>i.id));commit();break}
  case 'torun':{snap();const o2={t:'run',pts:[{x:it.x1,y:it.y1},{x:it.x2,y:it.y2}],w:2.2,lab:it.lab||''};Object.keys(it).forEach(k=>{if(k!=='id')delete it[k]});Object.assign(it,o2);commit();break}

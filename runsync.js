@@ -17,7 +17,11 @@ function rsPart(it){if(!S.p||S.p.kind!=='ev'||S.p.sheet.scale==='nts'||it.fd)ret
 const rsFull=it=>{const p=rsPart(it);return Math.round((p?p.L:[it]).reduce((t,r)=>t+rkCalc(r).total,0))};
 /* ends of other pieces that sit on this end move with it */
 function rsMates(it,i){if(i!==0&&i!==it.pts.length-1)return [];const q=it.pts[i],o=[];rsRuns().forEach(r=>{if(r===it||r.lock||S.p.kind!=='ev')return;[0,r.pts.length-1].forEach(j=>{if(Math.hypot(r.pts[j].x-q.x,r.pts[j].y-q.y)<3)o.push([r,j])})});return o}
-function rsSplit(it,i){snap();const P=it.pts.map(q=>({x:q.x,y:q.y})),n=JSON.parse(JSON.stringify(it));delete n.id;n.pts=P.slice(i);n.lab='';for(const o of [it,n]){Object.keys(o).forEach(k=>{if(/^cn\d+$/.test(k))delete o[k]});if(o.auto)o.auto=2}delete it.dropC;delete n.dropP;it.pts=P.slice(0,i+1);const b=addTo(S.p,n);S.actV=null;S.sel=new Set([b.id]);commit();setTab('sel');toast('Now two pieces. Tap each one and pick its Type: conduit or MC cable.')}
+/* where a click cuts the line: at a bend when it is close to one, otherwise at that spot on the line */
+function rsCut(it,at){const P=it.pts,u=upx(),D=q=>Math.hypot(q.x-at.x,q.y-at.y),n=P.length-1;let b=null;for(let i=1;i<n;i++)if(D(P[i])<16*u&&(!b||D(P[i])<b.d))b={i,d:D(P[i])};if(b)return {i:b.i};
+ P.slice(1).forEach((q,i)=>{const a=P[i],dx=q.x-a.x,dy=q.y-a.y,l=dx*dx+dy*dy;if(!l)return;const k=Math.max(0,Math.min(1,((at.x-a.x)*dx+(at.y-a.y)*dy)/l)),p={x:f2(a.x+k*dx),y:f2(a.y+k*dy)},d=D(p);if(!b||d<b.d)b={i:i+1,d,p}});
+ return b&&[P[0],P[n]].every(q=>Math.hypot(q.x-b.p.x,q.y-b.p.y)>8*u)?b:null}
+function rsSplit(it,c){snap();const P=it.pts.map(q=>({x:q.x,y:q.y})),i=c.i;if(c.p)P.splice(i,0,c.p);const n=JSON.parse(JSON.stringify(it));delete n.id;n.pts=P.slice(i);n.lab='';for(const o of [it,n]){Object.keys(o).forEach(k=>{if(/^cn\d+$/.test(k))delete o[k]});if(o.auto)o.auto=2}delete it.dropC;delete n.dropP;it.pts=P.slice(0,i+1);const b=addTo(S.p,n);S.actV=null;S.sel=new Set([b.id]);commit();setTab('sel');toast('Now two pieces. Right click, or press and hold, the one inside and pick MC.')}
 const rsKey=L=>L.map(r=>(r.kind&&r.kind!=='conduit'?r.kind+' ':'')+r.pts.map(q=>Math.round(q.x)+','+Math.round(q.y)).join(' ')).join('|');
 function rsSegD(q,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((q.x-a.x)*dx+(q.y-a.y)*dy)/l)):0;return Math.hypot(q.x-a.x-t*dx,q.y-a.y-t*dy)}
 /* a note that points at the line keeps pointing at it */

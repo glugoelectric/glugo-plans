@@ -44,7 +44,7 @@ function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  o.push(H);
  const turn=L.some(x=>turnGeo(x));if(turn)o.push(B('Turn 90°',()=>rotSel(90)));
  if((turn||any(['line','wall']))&&houseAng()!=null)o.push(B('Match the house',matchHouse));
- if(!many){if(T==='door')o.push(B('Flip swing',()=>dmAct('flipd')));if(T==='wire')o.push(B('Flip arc',()=>dmAct('flip')),B('Straighten',()=>dmAct('straight')));if(T==='run')o.push(B('Make corners square',()=>dmAct('square')));
+ if(!many){if(T==='door')o.push(B('Flip swing',()=>dmAct('flipd')));if(T==='wire')o.push(B('Flip arc',()=>dmAct('flip')),B('Straighten',()=>dmAct('straight')));if(T==='run'){const sp=dmAt&&rsCut(it,dmAt);o.push(R('Type',[['conduit','Conduit'],['mc','MC'],['nm','NM']].map(([k,l])=>B(l,()=>dmSet(x=>{x.kind=k;x.w=RUNK[k].w}),'sq'+((it.kind||'conduit')===k?' on':''),1))));if(sp)o.push(B('Split here',()=>rsSplit(it,sp)));o.push(B('Make corners square',()=>dmAct('square')))}
   if(T==='line')o.push(B('Turn into wall',()=>dmAct('towall')),B('Make bendable conduit',()=>dmAct('torun')));if(T==='wall')o.push(B('Turn into line',()=>dmAct('toline')));
   if(T==='img'&&it.src!=='builtin:car')o.push(B('Crop',()=>dmAct('imgcrop')),B('Straighten from a line',()=>dmAct('imgstraight')))}
  if(o[o.length-1]!==H)o.push(H);
