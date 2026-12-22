@@ -71,6 +71,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 .fld>span{font-size:12px;color:var(--mut)}
 .fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
 .fld textarea{resize:vertical;min-height:70px;line-height:1.35}
+.lnr{display:flex;flex-wrap:wrap;gap:6px}.lnb{border:1px solid var(--line);background:#fff;border-radius:8px;height:34px;min-width:34px;padding:0 6px;cursor:pointer;display:flex;align-items:center;justify-content:center}.lnb.on{outline:3px solid var(--acc);outline-offset:0}.lnb i{width:20px;height:20px;border-radius:50%;display:block}
 .pkown{display:flex;gap:6px;align-items:center}.pkown input{flex:1}.pkown .btn{flex:none}
 .pkrm{border:0;background:none;color:var(--danger);font-size:12px;text-align:left;padding:4px 0;cursor:pointer;justify-self:start;align-self:flex-start}
 .pkd{border:1px solid var(--line);border-radius:8px;padding:0 10px}.pkd>summary{cursor:pointer;padding:9px 0;font-weight:600;font-size:13px}.pkd>div{display:flex;flex-direction:column;gap:10px;padding-bottom:10px}
@@ -209,7 +210,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=27</script>
+<script>window.APP_VER=28</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
 <script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=16"></script><script src="equip.js?v=1"></script><script src="house.js?v=3"></script>
@@ -402,7 +403,7 @@ function sampleEv(){
  addTo(p,{t:'callout',x:560,y:598,ax:648,ay:532,fs:8,s:'Existing 200A main panel'});
  addTo(p,{t:'callout',x:745,y:556,ax:716,ay:500,fs:8,s:'',tag:'ev-evse'});
  writeEv(p,true);return p;}
-function openProject(id){S.pkOpen=S.pkTxt='';S.evSp=false;const p=LS.get('glp.p.'+id,null);if(!p){toast('That project could not be found.');return}
+function openProject(id){S.pkOpen=S.pkTxt='';S.lastLine=S.lastCol='';S.evSp=false;const p=LS.get('glp.p.'+id,null);if(!p){toast('That project could not be found.');return}
  if(typeof CLOUD!=='undefined'){CLOUD.base=CLOUD.base||{};if(CLOUD.base[id]==null)CLOUD.base[id]=p.updated||0}
  S.stepTip=null;S.p=p;S.sel.clear();S.undo=[];S.redo=[];S.draft=null;setTool('select');document.getElementById('pname').value=p.name;svcMode(p.kind==='svc');document.querySelector('.tab[data-tab="ev"]').textContent=p.kind==='pv'?'Solar':'EV permit';fit();renderAll();LS.set('glp.last',id)}
 function newProject(kind){const p=blankProject(kind,kind==='ev'?'New EV charger permit':kind==='pv'?'New solar permit':kind==='svc'?'New service plan':'New floor plan');if(kind==='svc')p.svc=null;else if(kind==='pv')pvTemplate(p);else kind==='ev'?evTemplate(p):planTemplate(p);
@@ -533,7 +534,7 @@ function itemSVG(it,ex){
   if(pts.length>1&&(it.lab||K.tag)){let bi=0,bl=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(l>bl){bl=l;bi=i}}const a=pts[bi-1],b=pts[bi];let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
    const fs=7.5*LSZ(),tw=K.tag.length*fs*.62+5;o+=`<g transform="translate(${f2((a.x+b.x)/2)} ${f2((a.y+b.y)/2)}) rotate(${f2(ang)})">${K.tag&&bl>tw+6?`<rect x="${f2(-tw/2)}" y="${f2(-fs*.62)}" width="${f2(tw)}" height="${f2(fs*1.24)}" fill="#fff" stroke="none"/>`+TX(K.tag,0,f2(fs*.36),fs,'middle',1):''}${it.lab?TX(it.lab,0,f2(-fs*.62-3),7*LSZ()):''}</g>`}
   if(!ex)o+=`<path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`;return o+'</g>'}
- case 'line':{const st=it.st||'solid',dash=st==='dash'?' stroke-dasharray="6 4"':'';let o=`<g${id}><line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="${st==='conduit'?CONDUIT:'#000'}" stroke-width="${it.w||1.2}"${dash} stroke-linecap="round"/>`;
+ case 'line':{const st=it.st||'solid',dash=LDASH[st]?` stroke-dasharray="${LDASH[st]}"`:'';let o=`<g${id}><line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="${it.col||(st==='conduit'?CONDUIT:'#000')}" stroke-width="${it.w||1.2}"${dash} stroke-linecap="round"/>`;
   if(st==='conduit'){/* conduit: drawn as double tick at ends */}
   if(it.lab){const mx=(it.x1+it.x2)/2,my=(it.y1+it.y2)/2;let a=Math.atan2(it.y2-it.y1,it.x2-it.x1)*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;o+=`<g transform="translate(${mx} ${my}) rotate(${f2(a)})">${TX(it.lab,0,-4,7*LSZ())}</g>`}
   if(!ex)o+=`<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="transparent" stroke-width="14"/>`;return o+'</g>'}
@@ -761,7 +762,7 @@ function parseLen(str){let t=String(str||'').trim().toLowerCase().replace(/feet|
  if((m=t.match(/^(\d+(?:\.\d+)?)\s*"$/)))return +m[1]/12;
  if((m=t.match(/^(\d+)[\s-]+(\d+(?:\.\d+)?)"?$/)))return +m[1]+(+m[2])/12;
  if((m=t.match(/^(\d+(?:\.\d+)?)$/)))return +m[1];return NaN}
-function addSeg(a,b){const it=S.draft.t==='wall'?addTo(S.p,{t:'wall',x1:a.x,y1:a.y,x2:b.x,y2:b.y,w:5}):addTo(S.p,{t:'line',x1:a.x,y1:a.y,x2:b.x,y2:b.y,st:S.lastLine||'solid',w:S.lastLine==='conduit'?1.8:1.2,lab:''});S.sel=new Set([it.id]);return it}
+function addSeg(a,b){const it=S.draft.t==='wall'?addTo(S.p,{t:'wall',x1:a.x,y1:a.y,x2:b.x,y2:b.y,w:5}):addTo(S.p,{t:'line',x1:a.x,y1:a.y,x2:b.x,y2:b.y,st:S.lastLine||'solid',w:1.2,lab:'',...(S.lastCol?{col:S.lastCol}:{})});S.sel=new Set([it.id]);return it}
 function commitLen(dir){const li=document.getElementById('lenIn');if(!S.draft||!S.draft.pts||!li)return;const ft=parseLen(li.value);
  if(!(ft>0)){toast("Type a length like 12'6\" or 12.5, then press Enter or an arrow");li.focus();return}
  const a=S.draft.pts[S.draft.pts.length-1];let ang;
@@ -965,13 +966,13 @@ function selPane(){
  if(!items.length)return `<h3>Nothing selected</h3><p class="empty">Pick a symbol from the palette and tap the sheet to place it. Use the switch leg tool to draw the dashed arc from a switch to its lights.</p>
  <h5>Shortcuts</h5><div class="keys"><kbd>V</kbd>Select<kbd>W</kbd>Walls<kbd>L</kbd>Lines<kbd>K</kbd>Switch leg<kbd>R</kbd>Home run<kbd>T</kbd>Text<kbd>C</kbd>Callout<kbd>M</kbd>Dimension<kbd>[ ]</kbd>Rotate 90°<kbd>⌘D</kbd>Duplicate<kbd>⌘Z</kbd>Undo<kbd>Space</kbd>Hold to pan<kbd>⌘ scroll</kbd>Zoom</div>`;
  const del=F.acts([['dup','Duplicate'],['front','Bring to front'],['back','Send to back'],['del','Delete','danger']]);
- if(items.length>1){const syms=items.filter(i=>i.t==='sym');return `<h3>${items.length} items selected</h3>${syms.length===items.length?swapHTML(syms[0].k,syms.length):''}${syms.length?F.text('Label all symbols (circuit)','lab','')+F.sel('Label text size, all','lfs',syms[0].lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']]):''}${F.acts([['rotL','Rotate −90°'],['rotR','Rotate +90°']])}${items.some(i=>i.t==='line')?F.acts([['towall','Turn lines into walls'],...(items.filter(i=>i.t==='line').length>1?[['joinrun','Join into one conduit run']]:[])]):''}${items.some(i=>i.t==='wall')?F.acts([['toline','Turn walls into lines']]):''}${del}`}
+ if(items.length>1){const syms=items.filter(i=>i.t==='sym');return `<h3>${items.length} items selected</h3>${syms.length===items.length?swapHTML(syms[0].k,syms.length):''}${syms.length?F.text('Label all symbols (circuit)','lab','')+F.sel('Label text size, all','lfs',syms[0].lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']]):''}${F.acts([['rotL','Rotate −90°'],['rotR','Rotate +90°']])}${items.some(i=>i.t==='line')?linePick(items.find(i=>i.t==='line'))+F.acts([['towall','Turn lines into walls'],...(items.filter(i=>i.t==='line').length>1?[['joinrun','Join into one conduit run']]:[])]):''}${items.some(i=>i.t==='wall')?F.acts([['toline','Turn walls into lines']]):''}${del}`}
  const it=items[0];let o=`<h3>${it.t==='sym'?esc(SYM[it.k]?.n||'Symbol'):it.t==='run'?rk(it).n:NAMES[it.t]}</h3>`;
  switch(it.t){
  case 'sym':o+=swapHTML(it.k)+F.text('Label (circuit #, height, note)','lab',it.lab,'e.g. A-12 or 48" AFF')+F.sel('Label text size','lfs',it.lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']])+`<div class="row">${F.num('Rotation°','r',it.r||0,15)}${F.sel('Size','sz',it.sz||1,[[.8,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-large']])}</div>`+(it.k==='panel'||it.k==='evse'||it.k==='sub'?F.sel('Location','est',it.est||'0',PS_EST):'')+F.acts([['rotL','↺ 90°'],['rotR','↻ 90°']])+`<p class="empty" style="font-size:12px">Labels stay upright. Rotating moves the label to the other side.</p>`;break;
  case 'wire':o+=F.sel('Type','st',it.st,[['leg','Switch leg (dashed arc)'],['hr','Home run (arrow to panel)']])+F.num('Bend (drag the yellow handle)','bend',it.bend,2)+F.text('Label','lab',it.lab,it.st==='hr'?'Circuit, e.g. A-12':'e.g. 14/3')+(it.st==='hr'?F.num('Conductor ticks','ticks',it.ticks||0,1,0):'')+F.acts([['flip','Flip arc'],['straight','Straighten']]);break;
  case 'wall':o+=`<div class="row">${lenField(it)}${F.num('Thickness (pt)','w',it.w||5,.5,1)}</div>`+F.acts([['toline','Turn into line']]);break;
- case 'line':o+=F.sel('Style','st',it.st||'solid',[['solid','Solid'],['dash','Dashed'],['conduit','Conduit (gray)']])+F.num('Weight (pt)','w',it.w||1.2,.2,.2)+F.text('Label along line','lab',it.lab)+lenField(it)+F.acts([['towall','Turn into wall'],['torun','Make bendable conduit run']]);break;
+ case 'line':o+=linePick(it)+F.num('Weight (pt)','w',it.w||1.2,.2,.2)+F.text('Label along line','lab',it.lab)+lenField(it)+F.acts([['towall','Turn into wall'],['torun','Make bendable conduit run']]);break;
  case 'run':{const L=it.pts.reduce((a,q,i)=>i?a+Math.hypot(q.x-it.pts[i-1].x,q.y-it.pts[i-1].y):0,0),av=S.actV!=null&&S.actV<it.pts.length;
   o+=`<p class="empty" style="font-size:12.5px">Drag a white dot to move a bend or end. Drag a yellow + to add a bend there. Tap a white dot, then delete it below. Bends line up straight with their neighbors.</p>`+F.sel('Type','kind',it.kind||'conduit',[['conduit','Conduit (gray)'],['mc','MC cable'],['nm','Non-metallic (NM) cable']])+F.text('Label along run','lab',it.lab,it.kind==='mc'?'e.g. 6/2 MC':it.kind==='nm'?'e.g. 12/2 NM-B':'e.g. 3/4" EMT')+F.sel('Corners','rad',it.rad==null?7:it.rad,[[7,'Bender bends (smooth)'],[12,'Wide sweep'],[0,'Sharp']])+`<div class="row">${F.num('Weight (pt)','w',it.w||2.2,.2,.4)}<label class="fld"><span>Drawn length</span><input value="${esc(ftIn(L))}" disabled></label></div>`
    +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
@@ -989,6 +990,11 @@ function selPane(){
   <label class="fld"><span>Fine rotation</span><input id="imgRotS" type="range" min="-180" max="180" step="0.5" data-k="r" data-num="1" value="${((((it.r||0)+180)%360+360)%360)-180}"></label><label class="fld"><span>Opacity</span><input type="range" min=".1" max="1" step=".05" data-k="op" data-num="1" value="${it.op??.6}"></label>`+F.chk('Lock in place (taps go through to drawing)','lock',it.lock)+F.chk('Show on screen only (leave out of Preview, PDF and PNG)','noprint',it.noprint)+`<h5>Scale</h5><p class="empty" style="font-size:12.5px">Make the picture match real dimensions: tap two points you know the distance between, then type it.${it.cal?` Calibrated to ${esc(it.cal)}.`:''}</p>`+F.acts([['calib','Calibrate image']])+`<h5>Crop</h5>`+F.acts([['imgcrop',it.crop?'Crop again':'Crop image'],...(it.crop?[['uncrop','Remove crop']]:[])]);break;
  }
  return o+del}
+const LDASH={dash:'6 4',dot:'1.2 4',dashdot:'10 4 1.5 4'},LCOL=[['','Black','#000'],['#1f6fb8','Blue','#1f6fb8'],['#c8102e','Red','#c8102e'],['#0a8f45','Green','#0a8f45'],['#e07b00','Orange','#e07b00'],['#7b3fa0','Purple','#7b3fa0'],['#8a5a2b','Brown','#8a5a2b'],['#8a8f98','Gray','#8a8f98']];
+function linePick(it){const st=it.st||'solid',c=it.col||'',b=(on,at,l,inner)=>`<button type="button" class="lnb${on?' on':''}" ${at} aria-label="${l}" aria-pressed="${on}" title="${l}">${inner}</button>`;
+ return `<div class="fld"><span>Line</span><div class="lnr">${[['solid','Solid'],['dash','Dashed'],['dot','Dotted'],['dashdot','Dash dot'],['conduit','Conduit (gray)']].map(([k,l])=>b(st===k,`data-ls="${k}"`,l,`<svg viewBox="0 0 40 10" width="40" height="10"><path d="M3,5H37" stroke="${k==='conduit'?CONDUIT:'#000'}" stroke-width="${k==='conduit'?3.5:2}" stroke-linecap="round"${LDASH[k]?` stroke-dasharray="${LDASH[k]}"`:''}/></svg>`)).join('')}</div></div>
+ <div class="fld"><span>Color</span><div class="lnr">${LCOL.map(([k,l,q])=>b(k?c===k:c==='#000'||(!c&&st!=='conduit'),`data-lc="${k}"`,l,`<i style="background:${q}"></i>`)).join('')}</div></div>`}
+function lineSet(k,v){snap();S.sel.forEach(id=>{const o=byId(id);if(!o||o.t!=='line')return;if(k==='st'){o.st=v;if(v==='conduit')delete o.col}else if(v||o.st==='conduit')o.col=v||'#000';else delete o.col});if(k==='st')S.lastLine=v;else S.lastCol=v;commit();renderPane()}
 function swapHTML(k,n=1){const D=SYM[k];if(!D)return '';const same=SYMS.filter(s=>s.c===D.c&&!s.pic&&!s.tool&&s.k!==k);
  return `<h5>Change ${n>1?`all ${n} to`:'to'}</h5><div class="symgrid swap">${same.map(s=>`<button class="sym" data-swap="${s.k}" title="${esc(s.n)}">${symThumb(s)}<span>${esc(s.n)}</span></button>`).join('')}</div>
  <label class="fld"><span>Or any other symbol</span><select data-swapsel="1"><option value="">Choose…</option>${CATS.filter(c=>c!==D.c).map(c=>`<optgroup label="${esc(c)}">${SYMS.filter(s=>s.c===c&&!s.pic&&!s.tool).map(s=>`<option value="${s.k}">${esc(s.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>`}
@@ -1052,6 +1058,7 @@ function setField(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type
  if(el.tagName==='SELECT'||el.type==='checkbox'){renderPane();focusSnap=false}}
 pane.addEventListener('input',setField);pane.addEventListener('input',e=>{if(e.target.id==='imgRotS'){const n=document.getElementById('imgRotN')||document.querySelector('#pane [data-k="r"][type="number"]');if(n)n.value=e.target.value}else if(e.target.id==='imgRotN'){const r=document.getElementById('imgRotS');if(r)r.value=e.target.value}});pane.addEventListener('change',e=>{if(e.target.dataset.swapsel&&e.target.value)swapTo(e.target.value)});pane.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox')return;if(e.target.dataset.k==='sh.scale')render()});
 pane.addEventListener('focusout',()=>{focusSnap=false;if(S.tab==='take')return});
+pane.addEventListener('click',e=>{const b=e.target.closest('[data-ls],[data-lc]');if(b)b.dataset.ls?lineSet('st',b.dataset.ls):lineSet('col',b.dataset.lc)});
 pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]');if(sw){swapTo(sw.dataset.swap);return}const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,it=byId([...S.sel][0]);
  switch(a){
  case 'cnpull':case 'cnbend':case 'cnauto':{if(it&&it.t==='run'&&S.actV!=null){snap();if(a==='cnauto')delete it['cn'+S.actV];else it['cn'+S.actV]=a.slice(2);commit();}break}
@@ -1078,7 +1085,7 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
    if(eq(t,a)){path.push(b)}else if(eq(t,b)){path.push(a)}else if(eq(h,b)){path.unshift(a)}else if(eq(h,a)){path.unshift(b)}else continue;segs.splice(i,1);hit=true;break}if(!hit)break}
   if(segs.length){toast('Those lines do not connect end to end. Line up their ends first.');break}
   snap();const lab=(ls.find(l=>l.lab)||{}).lab||'';const ids=new Set(ls.map(l=>l.id));S.p.items=S.p.items.filter(i=>!ids.has(i.id));const r=addTo(S.p,{t:'run',pts:path,w:2.2,lab});S.sel=new Set([r.id]);commit();toast('Joined into one conduit run');break}
- case 'towall':case 'toline':{snap();let n=0;S.sel.forEach(id=>{const o=byId(id);if(!o)return;if(a==='towall'&&o.t==='line'){o.t='wall';o.w=5;delete o.st;delete o.lab;n++}else if(a==='toline'&&o.t==='wall'){o.t='line';o.st='solid';o.w=1.4;o.lab='';n++}});commit();toast(n+(a==='towall'?' changed to walls':' changed to lines'));break}
+ case 'towall':case 'toline':{snap();let n=0;S.sel.forEach(id=>{const o=byId(id);if(!o)return;if(a==='towall'&&o.t==='line'){o.t='wall';o.w=5;delete o.st;delete o.col;delete o.lab;n++}else if(a==='toline'&&o.t==='wall'){o.t='line';o.st='solid';o.w=1.4;o.lab='';n++}});commit();toast(n+(a==='towall'?' changed to walls':' changed to lines'));break}
  case 'flipd':snap();it.f=it.f?0:1;commit();break;
  case 'logo':pickImage(src=>{SET.logo=src;SET.noLogo=false;saveSet();render();renderPane()},600,true);break;
  case 'sig':pickImage(src=>{SET.sig=src;saveSet();render();renderPane()},600,true);break;
