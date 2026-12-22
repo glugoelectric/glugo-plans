@@ -205,10 +205,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=5</script>
+<script>window.APP_VER=6</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=2"></script>
+<script src="solar.js?v=3"></script><script src="solar-sheets.js?v=1"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -338,7 +338,7 @@ function saveProject(){if(!S.p)return;S.p.updated=Date.now();
 let saveT;const queueSave=()=>{clearTimeout(saveT);saveT=setTimeout(saveProject,350)};
 function blankProject(kind,name){
  const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,kind,nid:1,updated:Date.now(),
-  sheet:{title:kind==='pv'?'Site and Roof Plan':kind==='ev'?'EV Charger Site Plan':'Electrical Floor Plan',no:kind==='pv'?'PV-2':kind==='ev'?'P 1.0':'E-1',scale:kind==='pv'?'e':kind==='ev'?'nts':'q',date:today(),
+  sheet:{title:kind==='pv'?'Site Map and PV Layout':kind==='ev'?'EV Charger Site Plan':'Electrical Floor Plan',no:kind==='pv'?'PV-2':kind==='ev'?'P 1.0':'E-1',scale:kind==='pv'?'e':kind==='ev'?'nts':'q',date:today(),
    pname:kind==='pv'?'Rooftop solar':kind==='ev'?'EV charger':'Electrical floor plan',addr:'',grid:true,snapIn:3,ortho:true,stampH:144,stampLabel:'',disclaimer:true},
   ev:{charger:'Tesla Wall Connector',amps:48,loc:'outside of the garage',outdoor:true,dist:5,panel:'200A main panel',method:'emt',neutral:false,mount:'wall'},items:[]};
  return p;}
@@ -495,9 +495,9 @@ function itemSVG(it,ex){
  switch(it.t){
  case 'img':{if(ex&&it.noprint)return '';const src=imgSrc(it.src),cr=cropRect(it),cid='crop_'+it.id;
   return `<g${id}${it.pic?'':' clip-path="url(#drawClip)"'}>${cr?`<clipPath id="${cid}"><rect x="${cr.x}" y="${cr.y}" width="${cr.w}" height="${cr.h}"/></clipPath><g clip-path="url(#${cid})">`:''}<image x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" opacity="${it.op??.6}" preserveAspectRatio="none" href="${src}" xlink:href="${src}"${it.r?` transform="rotate(${it.r} ${f2(it.x+it.w/2)} ${f2(it.y+it.h/2)})"`:''}/>${cr?'</g>':''}</g>`}
- case 'pvarr':return pvArrSVG(it,ex);
+ case 'pvarr':return pvArrSVG(it,ex);case 'pvroof':return pvRoofSVG(it,ex);case 'pvobs':return pvObsSVG(it,ex);case 'pveqp':return pvEqSVG(it,ex);case 'pvnote':return pvNoteSVG(it,ex);case 'pvidx':return pvIdxSVG(it,ex);
  case 'wall':return `<g${id}><line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="#000" stroke-width="${it.w||5}" stroke-linecap="square"/>${ex?'':`<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="transparent" stroke-width="14"/>`}</g>`;
- case 'run':{const pts=it.pts||[],K=rk(it),d=runPath(pts,it.rad==null?7:+it.rad);let o=`<g${id}><path d="${d}" fill="none" stroke="${K.col}" stroke-width="${it.w||K.w}" stroke-linejoin="round" stroke-linecap="${K.dash?'butt':'round'}"${K.dash?` stroke-dasharray="${K.dash}"`:''}/>`;if(!ex&&typeof rkMarks==='function')o+=rkMarks(it);
+ case 'run':{const pts=it.pts||[],K=rk(it),d=runPath(pts,it.rad==null?7:+it.rad);let o=`<g${id}><path d="${d}" fill="none" stroke="${pvIs()?PVR:K.col}" stroke-width="${pvIs()?1.5:it.w||K.w}" stroke-linejoin="round" stroke-linecap="${K.dash?'butt':'round'}"${K.dash?` stroke-dasharray="${K.dash}"`:''}/>`;if(!ex&&typeof rkMarks==='function')o+=rkMarks(it);
   if(pts.length>1&&(it.lab||K.tag)){let bi=0,bl=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(l>bl){bl=l;bi=i}}const a=pts[bi-1],b=pts[bi];let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
    const fs=7.5*LSZ(),tw=K.tag.length*fs*.62+5;o+=`<g transform="translate(${f2((a.x+b.x)/2)} ${f2((a.y+b.y)/2)}) rotate(${f2(ang)})">${K.tag&&bl>tw+6?`<rect x="${f2(-tw/2)}" y="${f2(-fs*.62)}" width="${f2(tw)}" height="${f2(fs*1.24)}" fill="#fff" stroke="none"/>`+TX(K.tag,0,f2(fs*.36),fs,'middle',1):''}${it.lab?TX(it.lab,0,f2(-fs*.62-3),7*LSZ()):''}</g>`}
   if(!ex)o+=`<path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`;return o+'</g>'}
@@ -517,7 +517,7 @@ function itemSVG(it,ex){
   if(hr&&it.ticks){for(let i=0;i<it.ticks;i++){const o2=(i-(it.ticks-1)/2)*3.6,cx=g.M.x+ux*o2,cy=g.M.y+uy*o2;o+=`<path d="M${f2(cx-px*4.5-ux*1.5)},${f2(cy-py*4.5-uy*1.5)}L${f2(cx+px*4.5+ux*1.5)},${f2(cy+py*4.5+uy*1.5)}" stroke="#000" stroke-width=".9"/>`}}
   if(it.lab){const sg=(it.bend||0)>=0?1:-1,lx=g.M.x+g.nx*sg*10,ly=g.M.y+g.ny*sg*10+2.5;o+=TX(it.lab,f2(lx),f2(ly),7*LSZ())}
   if(!ex)o+=`<path d="M${g.A.x},${g.A.y}Q${g.C.x},${g.C.y} ${g.B.x},${g.B.y}" fill="none" stroke="transparent" stroke-width="12"/>`;return o+'</g>'}
- case 'sym':{const D=SYM[it.k];if(!D)return '';const sz=it.sz||1,r=D.up?0:(it.r||0),rr=(it.r||0)*Math.PI/180,c=Math.cos(rr),s=Math.sin(rr);
+ case 'sym':{if(it.k==='north'&&pvIs())return `<g data-id="${it.id}">${pvRose(it.x,it.y,44*(it.sz||1),+it.r||0,1)}${T_('SCALE: '+pvSc(),it.x,it.y+72*(it.sz||1),9.5,0,'middle')}${ex?'':`<circle cx="${it.x}" cy="${it.y}" r="${44*(it.sz||1)}" fill="transparent"/>`}</g>`;const D=SYM[it.k];if(!D)return '';const sz=it.sz||1,r=D.up?0:(it.r||0),rr=(it.r||0)*Math.PI/180,c=Math.cos(rr),s=Math.sin(rr);
   let o=`<g${id}><g transform="translate(${it.x} ${it.y}) rotate(${r}) scale(${sz})" stroke="#000" fill="none" stroke-width="1.1" stroke-linejoin="round">${D.d}</g>`;
   const lbl=(txt,lx,ly,fs)=>{const X=it.x+(lx*c-ly*s)*sz,Y=it.y+(lx*s+ly*c)*sz,dx=X-it.x,dy=Y-it.y;
    const a=dx>3?'start':dx<-3?'end':'middle',yo=dy>3?fs*.9:dy<-3?-1:fs*.35;return TX(txt,f2(X),f2(Y+yo),fs,a)};
@@ -570,14 +570,14 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
  let o=`<g><rect x="${x}" y="${M}" width="${w}" height="${total}" fill="#fff" stroke="#000" stroke-width="1.2"/>`,y=M;
  if(stamp>0){if(!ex)o+=`<rect x="${x+6}" y="${M+6}" width="${w-12}" height="${stamp-12}" fill="none" stroke="#9fb0bd" stroke-width=".6" stroke-dasharray="4 3"/><text x="${xc}" y="${M+stamp/2-2}" font-size="7" fill="#8796a1" text-anchor="middle">SPACE RESERVED FOR</text><text x="${xc}" y="${M+stamp/2+8}" font-size="7" fill="#8796a1" text-anchor="middle">CITY APPROVAL STAMP</text>`;
   if(sh.stampLabel)o+=TX(sh.stampLabel,xc,M+14,7.5,'middle',1);if(!ex)Z(M,stamp,'stamp');y+=stamp;o+=hl(y)}
- o+=TX('CONTRACTOR',xc,y+17,10,'middle',1)+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
+ o+=(pvIs()?T_('CONTRACTOR',xc,y+17,10,1,'middle',PVG):TX('CONTRACTOR',xc,y+17,10,'middle',1))+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
  [SET.addr1,SET.addr2,SET.phone,SET.email].forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
  if(logoH>=40){o+=hl(y);if(logoSrc())o+=fitImg(logoSrc(),x+12,y+6,w-24,logoH-12);else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
  if(!ex&&logoH>=40)Z(y,logoH,'logo');y+=logoH;o+=hl(y);
  const lic=String(SET.license||'').split('\n');lic.forEach((t,i)=>o+=TX(t,xc,y+23-(lic.length-1)*6+i*12,Math.min(9.5*TBK(),11.5)));if(!ex)Z(y,SEC.lic,'license');y+=SEC.lic;o+=hl(y);
  o+=lab('PROJECT NAME',y+14);wrap(sh.pname,Math.round(30/TBK())).slice(0,2).forEach((t,i)=>o+=TX(t,xc,y+31+i*14,Math.min(11*TBK(),14),'middle',1));
  o+=lab('PROPERTY ADDRESS',y+66);wrap(sh.addr,Math.round(32/TBK())).slice(0,3).forEach((t,i)=>o+=TX(t,xc,y+81+i*Math.min(12.5*TBK(),14),Math.min(9.5*TBK(),12.5)));if(!sh.addr&&!ex)o+=`<text x="${xc}" y="${y+90}" font-size="7.5" fill="#9aa6af" text-anchor="middle">Tap to add address</text>`;if(!ex){Z(y,56,'pname');Z(y+56,SEC.proj-56,'addr')}y+=SEC.proj;o+=hl(y);
- o+=lab('SHEET TITLE',y+13);o+=TX(wrap(sh.title,Math.round(30/TBK()))[0]||'',xc,y+30,Math.min(10.5*TBK(),13),'middle',1);o+=lab('DATE',y+47)+TX(sh.date,xc,y+59,Math.min(9*TBK(),11));if(!ex){Z(y,38,'title');Z(y+38,SEC.sheet-38,'date')}y+=SEC.sheet;o+=hl(y);
+ o+=lab('SHEET TITLE',y+13);if(pvIs()){const t=String(sh.title||'').toUpperCase();o+=T_(t,xc,y+30,f2(Math.min(12,190/(pvW(t,1,1)||1))),1,'middle',PVG)}else o+=TX(wrap(sh.title,Math.round(30/TBK()))[0]||'',xc,y+30,Math.min(10.5*TBK(),13),'middle',1);o+=lab('DATE',y+47)+TX(sh.date,xc,y+59,Math.min(9*TBK(),11));if(!ex){Z(y,38,'title');Z(y+38,SEC.sheet-38,'date')}y+=SEC.sheet;o+=hl(y);
  o+=lab('PREPARED BY',y+14)+TX(SET.prepared,xc,y+31,Math.min(10.5*TBK(),13),'middle',1);
  if(SET.sig)o+=fitImg(SET.sig,x+30,y+36,w-60,46);
  if(sh.sigLine!==false)o+=`<path d="M${x+22},${y+84}H${x+w-22}" stroke="#000" stroke-width=".6"/><text x="${xc}" y="${y+92}" font-size="5.5" fill="#444" text-anchor="middle" letter-spacing=".6">SIGNATURE</text>`;
@@ -593,7 +593,7 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
  o+=`<text x="${xc+8}" y="${y+12}" font-size="6.5" fill="#444" letter-spacing=".6">SHEET</text>`+TX(sh.no,xc+w/4,y+42,17,'middle',1);
  if(!ex){Z(y,SEC.foot,'scale',x,w/2);Z(y,SEC.foot,'no',xc,w/2)}
  return o+zones+'</g>'}
-const ORDER={img:0,pvarr:2.5,wall:1,line:2,run:2,door:3,win:3,dim:4,wire:5,sym:6,text:7,note:7,callout:8,legend:9};
+const ORDER={img:0,pvroof:.5,pvobs:2.2,pvarr:2.5,pveqp:7,pvnote:8,pvidx:9,wall:1,line:2,run:2,door:3,win:3,dim:4,wire:5,sym:6,text:7,note:7,callout:8,legend:9};
 function sheetSVG(ex){const SV=S.p.kind==='svc',DXX=SV?W-M:DX2;
  let o=`<g font-family="${FONT}"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><defs><clipPath id="drawClip"><rect x="${M}" y="${M}" width="${DXX-M}" height="${H-2*M}"/></clipPath></defs>`;
  if(!ex&&S.p.sheet.grid){const f=sc().ppf,gs=f>=7?f:f*5,major=gs*5;let g='';
@@ -635,7 +635,7 @@ function handlesSVG(){const u=upx(),r=6*u;let o='';
   if(it.t==='run'){const pt=it.pts;for(let i=1;i<pt.length;i++){const mx=(pt[i].x+pt[i-1].x)/2,my=(pt[i].y+pt[i-1].y)/2;o+=`<g data-h="m${i-1}" style="cursor:copy"><circle cx="${mx}" cy="${my}" r="${r*.8}" fill="#f2b705" stroke="#fff" stroke-width="${u}"/><path d="M${mx-r*.45},${my}H${mx+r*.45}M${mx},${my-r*.45}V${my+r*.45}" stroke="#1c1a12" stroke-width="${1.4*u}"/></g>`}
    pt.forEach((q,i)=>{o+=H_(q.x,q.y,'v'+i);if(S.actV===i)o+=`<circle cx="${q.x}" cy="${q.y}" r="${r*1.6}" fill="none" stroke="#c68f00" stroke-width="${1.4*u}"/>`})}
   if(it.t==='wire'){const g=wireGeo(it);o+=H_(g.M.x,g.M.y,'bend');if(!it.a.id)o+=H_(it.a.x,it.a.y,'a');if(!it.b.id)o+=H_(it.b.x,it.b.y,'b')}
-  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');
+  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');
   if(it.t==='img'&&S.cropping!==it.id&&!it.lock){const b=visBox(it),B=(x,y,h)=>`<circle data-h="${h}" cx="${f2(x)}" cy="${f2(y)}" r="${r*1.15}" fill="#1f6fd1" stroke="#fff" stroke-width="${1.6*u}" style="cursor:nwse-resize"/>`;
    o+=B(b.x,b.y,'s-nw')+B(b.x+b.w,b.y,'s-ne')+B(b.x,b.y+b.h,'s-sw')+B(b.x+b.w,b.y+b.h,'s-se')}
   if(it.t==='note'||it.t==='legend')o+=H_(it.x+(it.w||(it.t==='legend'?(+it.cols>1?420:210):300)),it.y+6,'w');
@@ -763,7 +763,7 @@ function moveItem(it,dx,dy){
  if(it.pts){it.pts.forEach(q=>{q.x=f2(q.x+dx);q.y=f2(q.y+dy)})}
  else if('x1' in it){it.x1+=dx;it.y1+=dy;it.x2+=dx;it.y2+=dy}
  else if(it.t==='wire'){if(!it.a.id){it.a.x+=dx;it.a.y+=dy}if(!it.b.id){it.b.x+=dx;it.b.y+=dy}}
- else{it.x+=dx;it.y+=dy;if(it.t==='callout'){it.ax+=dx;it.ay+=dy}}}
+ else{it.x+=dx;it.y+=dy;if(it.t==='callout'){it.ax+=dx;it.ay+=dy}if(it.t==='pveqp'){it.lx+=dx;it.ly+=dy}}}
 cv.addEventListener('pointerdown',e=>{
  if(!S.p)return;cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
  if(ptrs.size===2){const [a,b]=[...ptrs.values()];drag={k:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),m0:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},v0:{...S.view}};S.draft&&S.draft.marq&&(S.draft=null);return}
@@ -839,6 +839,7 @@ cv.addEventListener('pointermove',e=>{
   else if(drag.h==='bend'){const g=wireGeo(it);it.bend=Math.round((P.x-g.mid.x)*g.nx+(P.y-g.mid.y)*g.ny)}
   else if(drag.h==='a'||drag.h==='b'){const sy=nearestSym(P);it[drag.h]=sy?{id:sy.id}:{x:Ps.x,y:Ps.y}}
   else if(drag.h==='tip'){it.ax=P.x;it.ay=P.y}
+  else if(drag.h==='eql'){it.lx=P.x;it.ly=P.y}
   else if(drag.h.startsWith('s-')&&it.t==='img'){if(!drag.o){const b=visBox(it),k=drag.h.slice(2);drag.o={x:it.x,y:it.y,w:it.w,h:it.h,b,ax:k.includes('w')?b.x+b.w:b.x,ay:k.includes('n')?b.y+b.h:b.y,sx:k.includes('w')?-1:1,sy:k.includes('n')?-1:1}}
    const o=drag.o,dw=o.b.w,dh=o.b.h,vx=(P.x-o.ax)*o.sx,vy=(P.y-o.ay)*o.sy,k=Math.max(.05,(vx*dw+vy*dh)/(dw*dw+dh*dh)),cx=o.x+o.w/2,cy=o.y+o.h/2,ncx=o.ax+(cx-o.ax)*k,ncy=o.ay+(cy-o.ay)*k;
    it.w=f2(o.w*k);it.h=f2(o.h*k);it.x=f2(ncx-it.w/2);it.y=f2(ncy-it.h/2)}
@@ -869,7 +870,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const lines=e.deltaMode===1?1
  else{const k=upx()*lines*1.2;S.view.x+=e.deltaX*k;S.view.y+=e.deltaY*k;viewChanged()}},{passive:false});
 
 /* ============ keyboard ============ */
-function rotSel(d){snap();S.sel.forEach(id=>{const it=byId(id);if(!it)return;if(it.t==='sym'||it.t==='door'||it.t==='win'||it.t==='pvarr'||it.t==='text')it[it.t==='text'?'rot':'r']=(((it[it.t==='text'?'rot':'r']||0)+d)%360+360)%360});commit()}
+function rotSel(d){snap();S.sel.forEach(id=>{const it=byId(id);if(!it)return;if(it.t==='sym'||it.t==='door'||it.t==='win'||it.t==='pvarr'||it.t==='pvroof'||it.t==='pvobs'||it.t==='pveqp'||it.t==='text')it[it.t==='text'?'rot':'r']=(((it[it.t==='text'?'rot':'r']||0)+d)%360+360)%360});commit()}
 // Auto 3-way / 4-way: switches tied to the same lights by switch legs
 const SWF={s1:'std',s3:'std',s4:'std',sd:'dim',sd3:'dim'};
 function autoSwitch(announce,touch){if(!S.p||S.p.sheet.autoSw===false)return;const syms=S.p.items.filter(i=>i.t==='sym'),adj=new Map(syms.map(s=>[s.id,[]]));
@@ -918,7 +919,7 @@ const F={
  sel:(l,k,v,opts)=>`<label class="fld"><span>${l}</span><select data-k="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`,
  chk:(l,k,v)=>`<label class="chk"><input type="checkbox" data-k="${k}" ${v?'checked':''}> ${l}</label>`,
  acts:a=>`<div class="acts">${a.map(([act,l,cl=''])=>`<button class="btn sm ${cl}" data-act="${act}">${l}</button>`).join('')}</div>`};
-const NAMES={run:'Conduit run',wall:'Wall',line:'Line',door:'Door',win:'Window',dim:'Dimension',wire:'Wire',sym:'Symbol',text:'Text',note:'Notes block',callout:'Callout',legend:'Legend',img:'Background image',pvarr:'Solar panels'};
+const NAMES={run:'Conduit run',wall:'Wall',line:'Line',door:'Door',win:'Window',dim:'Dimension',wire:'Wire',sym:'Symbol',text:'Text',note:'Notes block',callout:'Callout',legend:'Legend',img:'Background image',pvarr:'Solar panels',pvroof:'Roof section',pvobs:'Roof item',pveqp:'Equipment',pvnote:'Array information',pvidx:'Index'};
 function selPane(){
  const items=[...S.sel].map(byId).filter(Boolean);
  if(!items.length)return `<h3>Nothing selected</h3><p class="empty">Pick a symbol from the palette and tap the sheet to place it. Use the switch leg tool to draw the dashed arc from a switch to its lights.</p>
@@ -934,7 +935,7 @@ function selPane(){
  case 'run':{const L=it.pts.reduce((a,q,i)=>i?a+Math.hypot(q.x-it.pts[i-1].x,q.y-it.pts[i-1].y):0,0),av=S.actV!=null&&S.actV<it.pts.length;
   o+=`<p class="empty" style="font-size:12.5px">Drag a white dot to move a bend or end. Drag a yellow + to add a bend there. Tap a white dot, then delete it below. Bends line up straight with their neighbors.</p>`+F.sel('Type','kind',it.kind||'conduit',[['conduit','Conduit (gray)'],['mc','MC cable'],['nm','Non-metallic (NM) cable']])+F.text('Label along run','lab',it.lab,it.kind==='mc'?'e.g. 6/2 MC':it.kind==='nm'?'e.g. 12/2 NM-B':'e.g. 3/4" EMT')+F.sel('Corners','rad',it.rad==null?7:it.rad,[[7,'Bender bends (smooth)'],[12,'Wide sweep'],[0,'Sharp']])+`<div class="row">${F.num('Weight (pt)','w',it.w||2.2,.2,.4)}<label class="fld"><span>Drawn length</span><input value="${esc(ftIn(L))}" disabled></label></div>`
    +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
- case 'pvarr':o+=pvArrPane(it);break;
+ case 'pvarr':o+=pvArrPane(it);break;case 'pvroof':case 'pvobs':case 'pveqp':case 'pvnote':case 'pvidx':o+=pvItemPane(it);break;
  case 'door':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°'],['flipd','Flip swing']]);break;
  case 'win':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°']]);break;
  case 'dim':o+=F.num('Offset from object','off',it.off??14,2)+F.text('Override text','lab',it.lab,ftIn(Math.hypot(it.x2-it.x1,it.y2-it.y1)));break;
@@ -1095,7 +1096,7 @@ async function saveFile(filename,data){
 async function exportPDF(){
  if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF tools did not load. Check your connection and reload.');return}
  const btn=document.getElementById('bPdf');btn.disabled=true;btn.textContent='Building PDF…';
- try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';const pvPg=S.p.kind==='pv'?pvPages():null;host.innerHTML=pvPg?pvPg[0]:exportSVGString();document.body.appendChild(host);
+ try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';if(pvIs())await pvReady();const pvPg=S.p.kind==='pv'?pvPages():null;host.innerHTML=pvPg?pvPg[0]:exportSVGString();document.body.appendChild(host);
   const P=paper(),el=host.querySelector('svg');const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:[P.w,P.h]});
   await doc.svg(el,{x:0,y:0,width:P.w,height:P.h});host.remove();
   if(pvPg)for(const pg of pvPg.slice(1)){const h3=document.createElement('div');h3.style.cssText=host.style.cssText;h3.innerHTML=pg;document.body.appendChild(h3);doc.addPage([P.w,P.h],'landscape');await doc.svg(h3.querySelector('svg'),{x:0,y:0,width:P.w,height:P.h});h3.remove()}
@@ -1130,7 +1131,7 @@ document.getElementById('modal').addEventListener('click',e=>{const m=e.currentT
  if(x==='copy'){const p=LS.get('glp.p.'+id,null);if(p)delete p.cloud;if(p){const c=JSON.parse(JSON.stringify(p));c.id='p'+Date.now().toString(36);c.name=p.name+' (copy)';const cur=S.p;S.p=c;saveProject();S.p=cur;LS.set('glp.last',cur.id);projectsModal()}}
  if(x==='del'){if(b.dataset.armed){LS.del('glp.p.'+id);LS.set('glp.index',index().filter(p=>p.id!==id));if(CLOUD.list.some(c=>c.id===id))cloudDelete(id);if(S.p&&S.p.id===id){const n=index()[0]||CLOUD.list[0];if(n)openAny(n.id);else{newProject('plan')}}projectsModal()}
   else{b.dataset.armed=1;b.textContent='Tap again to delete';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent='Delete'}},3000)}}});
-document.getElementById('fileJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const p=JSON.parse(rd.result);if(!p.items||!p.sheet)throw 0;
+document.getElementById('fileJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const p=pvUnpacked(JSON.parse(rd.result));if(!p.items||!p.sheet)throw 0;
  p.id='p'+Date.now().toString(36);S.p=p;saveProject();openProject(p.id);toast('Opened '+p.name)}catch(_){toast('That file is not a GLugo Plans project.')}};rd.readAsText(f);e.target.value=''};
 
 /* ============ house generator ============ */
@@ -1481,8 +1482,8 @@ let pvMode='fit';
 function pvSize(){const b=document.getElementById('pvBody');b.querySelectorAll('svg').forEach(svg=>{
  const P=paper();if(pvMode==='fit'){const k=Math.min((b.clientWidth-48)/P.w,(b.clientHeight-48)/P.h);svg.style.width=Math.floor(P.w*k)+'px';svg.style.height=Math.floor(P.h*k)+'px'}
  else{svg.style.width=P.w/72+'in';svg.style.height=P.h/72+'in'}})}
-function openPreview(lcOnly){const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=(lcOnly&&!two?'':S.p.kind==='pv'?pvPages().join(''):exportSVGString())+(two||lcOnly?loadSVGString():'');
- document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${S.p.kind==='pv'?(two?7:6)+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
+async function openPreview(lcOnly){if(pvIs())await pvReady();const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=(lcOnly&&!two?'':S.p.kind==='pv'?pvPages().join(''):exportSVGString())+(two||lcOnly?loadSVGString():'');
+ document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${S.p.kind==='pv'?(pvSheets().length+(two?1:0))+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
 document.getElementById('bPrev').onclick=()=>openPreview();
 document.getElementById('pvPaper').onchange=e=>{S.p.sheet.paper=e.target.value;queueSave();openPreview(S.pvLc);if(e.target.value==='letter')toast('Letter prints the sheet at 65%. Scaled drawings get a bar scale; the smallest notes get small.')};
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').hidden=true;
@@ -1578,9 +1579,9 @@ document.getElementById('zFit').onclick=fit;
 const menu=document.getElementById('menu');
 document.getElementById('bMore').onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('#menu'))menu.hidden=true});
-menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;menu.hidden=true;const m=b.dataset.m;
+menu.onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;menu.hidden=true;const m=b.dataset.m;
  if(m==='png')exportPNG();if(m==='svg')saveFile(fname('svg'),new Blob([exportSVGString()],{type:'image/svg+xml'}));
- if(m==='json')saveFile(fname('json').replace(/ - [^-]*\.json$/,'.json'),new Blob([JSON.stringify(S.p)],{type:'application/json'}));
+ if(m==='json')saveFile(fname('json').replace(/ - [^-]*\.json$/,'.json'),new Blob([JSON.stringify(pvIs()?await pvPacked():S.p)],{type:'application/json'}));
  if(m==='import')document.getElementById('fileJson').click();if(m==='bg')addBackground();if(m==='paste')pasteModal();if(m==='lc')lcModal();if(m==='pic')addPicture()};
 document.getElementById('bPal').onclick=()=>{document.getElementById('palette').classList.toggle('open');document.getElementById('inspector').classList.remove('open')};
 document.getElementById('bIns').onclick=()=>{document.getElementById('inspector').classList.toggle('open');document.getElementById('palette').classList.remove('open')};
