@@ -19,7 +19,7 @@ function psStart(){const k=S.p.kind,m=document.getElementById('modal'),pv=k==='p
  <div class="g2">${pv?i('Number of panels','n','','number','20'):ev?i('Charger output (A)','amps','','number',S.p.ev.amps):i('Stories','stories','','number','1')}<label class="fld"><span>Power company</span><select id="ps_util">${PS_UT.map(([a,b])=>`<option value="${esc(a)}">${b}</option>`).join('')}</select></label></div>
  <p class="genmsg">${pv?'This gets the maps for the cover and puts the satellite picture behind the roof plan, already at scale.':ev?'This gets the maps for the cover and puts the satellite picture behind the site plan, already at scale.':'This gets the maps for the cover sheet.'}</p><div class="acts" style="justify-content:center"><button class="btn pri" data-ps="go">Start</button></div></div></div>`;
  m.hidden=false;const pid=S.p.id;m.querySelector('.dlg').onclick=async e=>{const b=e.target.closest('[data-ps]');if(!b)return;const g=id=>{const el=document.getElementById('ps_'+id);return el?el.value.trim():''},q={owner:g('owner'),addr:g('addr'),util:g('util'),n:+g('n'),amps:+g('amps'),stories:g('stories')};m.hidden=true;if(S.p.id===pid)await psApply(q,b.dataset.ps==='go')};
- setTimeout(()=>{const f=document.getElementById('ps_owner');f&&f.focus()},50)}
+ document.getElementById('ps_owner').focus()}
 async function psApply(q,go){const p=S.p,pv=p.kind==='pv',v=pvM(),a=psParse(q.addr);
  if(q.owner){v.owner=q.owner;p.sheet.pname=q.owner+(pv?' - Rooftop solar':p.kind==='ev'?' - EV charger':' - Electrical')}
  if(q.addr){p.sheet.addr=a.addr;if(a.city)v.jur='City of '+a.city;else if(pv)v.jur='';if(pv)v.street=a.street}else if(pv&&go)v.jur='';
