@@ -206,10 +206,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=18</script>
+<script>window.APP_VER=19</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=5"></script><script src="solar-sheets.js?v=10"></script><script src="plan-set.js?v=9"></script><script src="house.js?v=2"></script>
+<script src="solar.js?v=5"></script><script src="solar-sheets.js?v=11"></script><script src="plan-set.js?v=10"></script><script src="house.js?v=2"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -615,7 +615,7 @@ function sheetSVG(ex){const SV=S.p.kind==='svc',DXX=SV?W-M:DX2;
   for(let x=M;x<=DXX;x+=gs)g+=`M${f2(x)},${M}V${H-M}`;for(let y=M;y<=H-M;y+=gs)g+=`M${M},${f2(y)}H${DXX}`;
   let gm='';for(let x=M;x<=DXX;x+=major)gm+=`M${f2(x)},${M}V${H-M}`;for(let y=M;y<=H-M;y+=major)gm+=`M${M},${f2(y)}H${DXX}`;
   o+=`<path d="${g}" stroke="#bcd3e6" stroke-width=".35"/><path d="${gm}" stroke="#93b6d4" stroke-width=".5"/>`}
- const ord=i=>i.t==='img'&&i.pic?6:i.t==='pvsite'?({street:.2,lot:.3,drive:.35}[i.k]||.3):(ORDER[i.t]??5),items=[...S.p.items].sort((a,b)=>ord(a)-ord(b));
+ const ord=i=>i.t==='img'&&i.pic?6:i.t==='pvsite'?({street:.2,drive:.25,lot:.3}[i.k]||.3):(ORDER[i.t]??5),items=[...S.p.items].sort((a,b)=>ord(a)-ord(b));
  items.forEach(it=>o+=itemSVG(it,ex));
  o+=`<rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="none" stroke="#000" stroke-width="1.5"/>`+(SV?'':titleBlock(ex));
  return o+'</g>'}
