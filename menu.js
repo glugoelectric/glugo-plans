@@ -29,13 +29,13 @@ const dmSet=fn=>{snap();S.sel.forEach(id=>{const o=byId(id);if(o)fn(o)});commit(
 const DMR={}; /* commands of the open menu */
 function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  const B=(l,fn,c='',keep)=>{const k='m'+(n++);DMR[k]={fn,keep};return `<button type="button" role="menuitem" class="${c}" data-m="${k}">${l}</button>`},R=(l,a)=>`<div class="dmr"><span>${l}</span>${a.join('')}</div>`,H='<hr>';
- if(!it)return [B('Add text here',()=>{snap();const o=addTo(S.p,{t:'text',x:f2(dmAt.x),y:f2(dmAt.y),s:'Text',fs:9,b:0});S.sel=new Set([o.id]);setTool('select');commit();dmFocus('s')}),
+ if(!it)return [B('Add text here',()=>{snap();const o=addTo(S.p,{t:'text',x:f2(dmAt.x),y:f2(dmAt.y),s:'',fs:9,b:0});S.sel=new Set([o.id]);setTool('select');commit();setTab('sel',true);inlineEdit(o.id,1)}),
   B('Draw a line',()=>setTool('line')),B('Add a note with arrow',()=>setTool('callout')),H,B('Select several',()=>setTool('box')),B('Select all',()=>{S.sel=new Set(S.p.items.filter(i=>!i.lock).map(i=>i.id));render();renderPane()}),
   ...(S.clip&&S.clip.some(byId)?[B('Paste',()=>{S.sel=new Set(S.clip.filter(byId));dupSel(36)})]:[]),H,B('Undo',undo),B('Fit the sheet',()=>{fit();render()})].join('');
  const L=[...S.sel].map(byId).filter(Boolean),many=L.length>1,all=t=>L.every(o=>t.includes(o.t)),any=t=>L.some(o=>t.includes(o.t)),T=it.t,lock=L.every(o=>o.lock),o=[`<div class="dmh">${many?L.length+' items':esc(T==='sym'?(SYM[it.k]||{}).n||'Symbol':T==='run'?rk(it).n:T==='img'&&it.src==='builtin:car'?'Car':NAMES[T]||'Item')}</div>`];
  const lk=B(lock?'Unlock':'Lock in place',()=>dmSet(x=>{if(lock)delete x.lock;else x.lock=true}));
  if(lock)return o.join('')+lk+H+B('Delete',delSel,'red');
- if(!many){const E={text:['Edit text','s'],callout:['Edit text','s'],note:['Edit text','body'],sym:['Edit label','lab'],line:['Edit label','lab'],run:['Edit label','lab'],wire:['Edit label','lab'],dim:['Edit label','lab'],legend:['Edit title','title']}[T];if(E)o.push(B(E[0],()=>dmFocus(E[1])));
+ if(!many){const E={text:['Edit text','s'],callout:['Edit text','s'],note:['Edit text','body'],sym:['Edit label','lab'],line:['Edit label','lab'],run:['Edit label','lab'],wire:['Edit label','lab'],dim:['Edit label','lab'],legend:['Edit title','title']}[T];if(E)o.push(B(E[0],()=>IK[T]?inlineEdit(it.id):dmFocus(E[1])));
   if(T==='sym'&&it.k!=='north')o.push(B('Change symbol…',()=>{setTab('sel');setTimeout(()=>{const s=document.querySelector('#pane .swap');if(s)s.scrollIntoView({block:'center'})},40)}));
   if(T==='pveqp'||(T==='sym'&&['panel','sub','evse'].includes(it.k)))o.push(B(it.est==='1'?'Location is confirmed':'Mark location as estimated',()=>dmSet(x=>{x.est=it.est==='1'?'0':'1'})))}
  if(all(['text','callout','note'])){const z=d=>()=>dmSet(x=>{x.fs=Math.max(5,(+x.fs||(x.t==='callout'?8:10))+d)});o.push(R('Text size',[B('A−',z(-1),'sq',1),B('A+',z(1),'sq',1),...(all(['text'])?[B('<b>B</b>',()=>{const b=!it.b;dmSet(x=>{x.b=b?1:0})},'sq'+(it.b?' on':''),1)]:[])]))}

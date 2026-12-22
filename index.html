@@ -76,6 +76,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 .dmenu hr{border:0;border-top:1px solid rgba(255,255,255,.14);margin:5px 6px}.dmh{padding:5px 12px 4px;font-size:12px;color:#b9bec6}.dmr{display:flex;align-items:center;gap:5px;padding:4px 12px}.dmr span{flex:1}.dmenu .dmr [data-m]{width:auto;min-width:34px;text-align:center;padding:5px 7px;background:rgba(255,255,255,.12)}.dmenu .dmr .on{background:var(--acc);color:#1c1a12}
 .dml{padding:4px 12px;display:grid;gap:8px}.dml .fld>span{color:#b9bec6}@media(pointer:coarse){.dmenu [data-m]{padding:10px 12px}}
 #cv{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.ied{position:absolute;z-index:15;margin:0;padding:3px 7px;border:2px solid var(--acc);border-radius:6px;background:#fff;color:#000;font-family:Helvetica,Arial,sans-serif;line-height:1.25;resize:none;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.3);outline:none;transform-origin:center}
 .lnr{display:flex;flex-wrap:wrap;gap:6px}.lnb{border:1px solid var(--line);background:#fff;border-radius:8px;height:34px;min-width:34px;padding:0 6px;cursor:pointer;display:flex;align-items:center;justify-content:center}.lnb.on{outline:3px solid var(--acc);outline-offset:0}.lnb i{width:20px;height:20px;border-radius:50%;display:block}
 .pkown{display:flex;gap:6px;align-items:center}.pkown input{flex:1}.pkown .btn{flex:none}
 .pkrm{border:0;background:none;color:var(--danger);font-size:12px;text-align:left;padding:4px 0;cursor:pointer;justify-self:start;align-self:flex-start}
@@ -215,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=29</script>
+<script>window.APP_VER=30</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=16"></script><script src="equip.js?v=1"></script><script src="menu.js?v=1"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=16"></script><script src="equip.js?v=1"></script><script src="menu.js?v=2"></script><script src="inline.js?v=1"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -347,7 +348,7 @@ function saveProject(){if(!S.p)return;S.p.updated=Date.now();
  const ok=LS.set('glp.p.'+S.p.id,S.p);
  const ix=index().filter(x=>x.id!==S.p.id);ix.unshift({id:S.p.id,name:S.p.name,kind:S.p.kind,updated:S.p.updated});LS.set('glp.index',ix);LS.set('glp.last',S.p.id);
  if(!ok)toast('Could not save: browser storage is full. Save a project file from More ▾, or remove large background images.');if(typeof cloudQueue==='function')cloudQueue(S.p);}
-let saveT;const queueSave=()=>{clearTimeout(saveT);saveT=setTimeout(saveProject,350)};
+let saveT;const queueSave=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{saveT=0;saveProject()},350)};addEventListener('pagehide',()=>{if(saveT){clearTimeout(saveT);saveT=0;saveProject()}});
 function blankProject(kind,name){
  const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,kind,nid:1,updated:Date.now(),
   sheet:{title:kind==='pv'?'Site Map and PV Layout':kind==='ev'?'EV Charger Site Plan':'Electrical Floor Plan',no:kind==='pv'?'PV-2':kind==='ev'?'P 1.0':'E-1',scale:kind==='pv'?'e':kind==='ev'?'nts':'q',date:today(),
@@ -719,7 +720,7 @@ const IC={
  door:'<path d="M5 20V4"/><path d="M5 4a16 16 0 0 1 16 16" stroke-dasharray="2 2"/><path d="M3 20h18"/>',win:'<rect x="3" y="9" width="18" height="6"/><path d="M3 12h18"/>'};
 const TOOLS=[['select','Select and move','V'],['box','Box select','B'],['pan','Pan the sheet','H'],null,['wall','Draw walls','W'],['rect','Room (rectangle)','Q'],['line','Draw lines (outline, driveway)','L'],['run','Conduit run (bendable)','U'],['door','Place door','D'],['win','Place window','N'],null,
  ['leg','Switch leg (dashed arc)','K'],['hr','Home run to panel','R'],null,['text','Text','T'],['room','Room label','O'],['callout','Callout with arrow','C'],['dim','Dimension','M']];
-const HINTS={select:'Tap to select, drag to move. Right click, or press and hold, for the menu. Drag on empty paper to pan. Pinch or ⌘+scroll to zoom.',box:'Drag a box around items to select them all.',pan:'Drag to move around the sheet.',
+const HINTS={select:'Tap to select, drag to move. Tap a label again to type in it. Right click, or press and hold, for the menu. Drag on empty paper to pan. Pinch or ⌘+scroll to zoom.',box:'Drag a box around items to select them all.',pan:'Drag to move around the sheet.',
  wall:'Tap to start. Tap each corner, or type a length and press Enter (or an arrow). Walls stay straight; hold Shift for any angle.',line:'Tap points, or type a length and press Enter. Set dashed or conduit style in Selection. Tap Done to finish.',
  rect:'Drag from one corner to the opposite corner, or tap two corners. Or type a size like 12x14 and tap where the top-left corner goes.',calib:'Tap the first point of a distance you know on the picture.',run:'Tap the panel end, then each bend, then the charger end. Tap Done. Runs stay straight; hold Shift for any angle. Later, drag the + dots to add a bend.',leg:'Tap a switch, then tap the light it controls. The arc is dashed. Drag the yellow handle to bend it.',hr:'Tap the last device, then tap where the arrow should point (toward the panel).',
  text:'Tap where the text should go, then type it in the Selection panel.',room:'Tap the middle of a room to label it.',callout:'Tap what you are pointing at, then tap where the note text goes.',
@@ -821,10 +822,10 @@ cv.addEventListener('pointerdown',e=>{
   if(hEl){snap();let h=hEl.dataset.h;const it0=byId([...S.sel][0]);
    if(h[0]==='m'&&it0&&it0.pts){const i=+h.slice(1),a=it0.pts[i],b=it0.pts[i+1];it0.pts.splice(i+1,0,{x:f2((a.x+b.x)/2),y:f2((a.y+b.y)/2)});h='v'+(i+1);S.actV=i+1}
    drag={k:'handle',h,id:[...S.sel][0],moved:false};return}
-  if(iEl){const id=iEl.dataset.id;const it=byId(id);
+  if(iEl){const id=iEl.dataset.id;const it=byId(id),again=S.sel.size===1&&S.sel.has(id)&&!e.shiftKey&&!e.metaKey&&it&&(it.t==='text'||it.t==='callout');
    if(e.shiftKey||e.metaKey){S.sel.has(id)?S.sel.delete(id):S.sel.add(id)}else if(!S.sel.has(id)){S.sel.clear();S.sel.add(id)}
    if(it&&it.lock&&!e.shiftKey){render();renderPane();return}
-   if(!(S.sel.size===1&&S.sel.has(id)))S.actV=null;drag=startMove(P);render();setTab('sel',true);return}
+   if(!(S.sel.size===1&&S.sel.has(id)))S.actV=null;drag=startMove(P);if(again)drag.again=id;render();setTab('sel',true);return}
   if(e.shiftKey){S.draft={marq:{x1:P.x,y1:P.y,x2:P.x,y2:P.y}};drag={k:'marq'};render();return}
   drag={k:'pan',c0:{x:e.clientX,y:e.clientY},v0:{...S.view},clear:true};cv.style.cursor='grabbing';return;
  case 'box':
@@ -859,8 +860,8 @@ cv.addEventListener('pointerdown',e=>{
   S.sel=new Set([it.id]);setTool('select');commit();setTab('sel',true);toast(`Turned ${Math.abs(d).toFixed(1)}° ${d>0?'clockwise':'counterclockwise'}. That line is now ${Math.abs(target)%180===90?'plumb':'level'}.`);return}
  case 'calib':{if(!S.draft)S.draft={t:'calib',pts:[],one:1};if(S.draft.pts.length<2){S.draft.pts.push({x:P.x,y:P.y});S.draft.cur=P;hint();render()}return}
  case 'dim':{if(!S.draft){S.draft={t:'dim',pts:[Ps],cur:Ps,one:1};render();return}const a=S.draft.pts[0];snap();const it=addTo(S.p,{t:'dim',x1:a.x,y1:a.y,x2:Ps.x,y2:Ps.y,off:14,lab:''});S.draft=null;S.sel=new Set([it.id]);afterPlace();commit();return}
- case 'callout':{if(!S.draft){S.draft={t:'callout',tip:P,a:{x:P.x,y:P.y},cur:P};render();return}snap();const it=addTo(S.p,{t:'callout',x:Ps.x,y:Ps.y,ax:S.draft.tip.x,ay:S.draft.tip.y,fs:8,s:'Callout text'});S.draft=null;S.sel=new Set([it.id]);setTool('select');commit();setTab('sel');focusField('s');return}
- case 'text':case 'room':{snap();const room=S.tool==='room';const it=addTo(S.p,{t:'text',x:Ps.x,y:Ps.y,s:room?'ROOM':'Text',fs:room?10:9,b:room?1:0});S.sel=new Set([it.id]);setTool('select');commit();setTab('sel');focusField('s');return}
+ case 'callout':{if(!S.draft){S.draft={t:'callout',tip:P,a:{x:P.x,y:P.y},cur:P};render();return}snap();const it=addTo(S.p,{t:'callout',x:Ps.x,y:Ps.y,ax:S.draft.tip.x,ay:S.draft.tip.y,fs:8,s:''});S.draft=null;S.sel=new Set([it.id]);setTool('select');commit();setTab('sel',true);drag={k:'edit',id:it.id,isNew:1};return}
+ case 'text':case 'room':{snap();const room=S.tool==='room';const it=addTo(S.p,{t:'text',x:Ps.x,y:Ps.y,s:'',fs:room?10:9,b:room?1:0});S.sel=new Set([it.id]);setTool('select');commit();setTab('sel',true);drag={k:'edit',id:it.id,isNew:1};return}
  case 'door':case 'win':{snap();const it=addTo(S.p,S.tool==='door'?{t:'door',x:Ps.x,y:Ps.y,r:0,w:3,f:0}:{t:'win',x:Ps.x,y:Ps.y,r:0,w:4});S.sel=new Set([it.id]);setTool('select');commit();setTab('sel');return}
  }});
 cv.addEventListener('pointermove',e=>{
@@ -902,6 +903,7 @@ cv.addEventListener('pointermove',e=>{
 function endPtr(e){ptrs.delete(e.pointerId);
  if(drag&&drag.k==='pinch'){if(ptrs.size<2)drag=null;return}
  if(!drag)return;
+ if(drag.k==='edit'||(drag.k==='move'&&drag.again&&!drag.moved&&e.type==='pointerup')){const d=drag;drag=null;inlineEdit(d.id||d.again,d.isNew);return}
  if(drag.k==='cropH'){const c=S.cropBox;S.cropBox={x1:Math.min(c.x1,c.x2),y1:Math.min(c.y1,c.y2),x2:Math.max(c.x1,c.x2),y2:Math.max(c.y1,c.y2)};drag=null;render();return}
  if(drag.k==='rect'){const moved=Math.hypot(e.clientX-drag.c0.x,e.clientY-drag.c0.y)>8;drag=null;if(moved&&S.draft&&S.draft.t==='rect')finishRect(S.draft.r0,S.draft.cur);return}
  if(drag.k==='marq'){const m=S.draft.marq,x1=Math.min(m.x1,m.x2),x2=Math.max(m.x1,m.x2),y1=Math.min(m.y1,m.y2),y2=Math.max(m.y1,m.y2);
@@ -930,7 +932,7 @@ function autoSwitch(announce,touch){if(!S.p||S.p.sheet.autoSw===false)return;con
    sw.forEach(o=>{ch+=ends.includes(o)?set(o,isDim(o)?'sd3':'s3'):set(o,'s4')})}
   if(ch)msgs.push(sw.length===1?'single-pole':sw.length===2?'3-way':'3-way and 4-way')});
  if(announce&&msgs.length)toast(`Switches changed to ${msgs[0]} (they control the same lights)`)}
-function delSel(){if(!S.sel.size)return;snap();const ids=new Set(S.sel),touch=new Set();S.p.items.forEach(w=>{if(w.t==='wire'&&(ids.has(w.id)||ids.has(w.a.id)||ids.has(w.b.id))){if(w.a.id)touch.add(w.a.id);if(w.b.id)touch.add(w.b.id)}});S.p.items=S.p.items.filter(i=>!ids.has(i.id)&&!(i.t==='wire'&&((i.a.id&&ids.has(i.a.id))||(i.b.id&&ids.has(i.b.id)))));S.sel.clear();autoSwitch(true,touch);commit()}
+function delSel(){const gone=[...S.sel].map(byId).filter(Boolean);if(!gone.length)return;snap();const ids=new Set(S.sel),touch=new Set();S.p.items.forEach(w=>{if(w.t==='wire'&&(ids.has(w.id)||ids.has(w.a.id)||ids.has(w.b.id))){if(w.a.id)touch.add(w.a.id);if(w.b.id)touch.add(w.b.id)}});S.p.items=S.p.items.filter(i=>!ids.has(i.id)&&!(i.t==='wire'&&((i.a.id&&ids.has(i.a.id))||(i.b.id&&ids.has(i.b.id)))));S.sel.clear();autoSwitch(true,touch);commit();delToast(gone)}
 function dupSel(off=18){if(!S.sel.size)return;snap();const map={},nw=[];
  S.p.items.filter(i=>S.sel.has(i.id)&&i.t!=='wire'&&i.t!=='legend').forEach(i=>{const c=JSON.parse(JSON.stringify(i));c.id=nid();delete c.tag;map[i.id]=c.id;moveItem(c,off,off);nw.push(c)});
  S.p.items.filter(i=>S.sel.has(i.id)&&i.t==='wire').forEach(i=>{const ok=e=>!e.id||map[e.id];if(!ok(i.a)||!ok(i.b))return;const c=JSON.parse(JSON.stringify(i));c.id=nid();['a','b'].forEach(k=>{if(c[k].id)c[k].id=map[c[k].id];else{c[k].x+=off;c[k].y+=off}});nw.push(c)});
@@ -948,7 +950,7 @@ document.addEventListener('keydown',e=>{
  if(mod)return;
  if(S.draft&&S.draft.pts&&!S.draft.one&&/^[0-9.]$/.test(e.key)){const li=document.getElementById('lenIn');if(li){li.focus();}return}
  if(k==='escape'){if(S.draft){S.draft=null;hint();render()}else if(S.tool!=='select')setTool('select');else{S.sel.clear();render();renderPane()}return}
- if(k==='enter'){if(S.tool==='crop'){finishCrop();return}finishDraft();render();return}
+ if(k==='enter'){if(S.tool==='crop'){finishCrop();return}if(!S.draft&&S.tool==='select'&&S.sel.size===1){e.preventDefault();inlineEdit([...S.sel][0]);return}finishDraft();render();return}
  if(k==='delete'||k==='backspace'){e.preventDefault();delSel();return}
  if(k==='[' ){rotSel(-90);return}if(k===']'){rotSel(90);return}
  if(k.startsWith('arrow')&&S.sel.size){e.preventDefault();snap();const st=e.shiftKey?sc().ppf:sc().ppf/12,dx=k==='arrowleft'?-st:k==='arrowright'?st:0,dy=k==='arrowup'?-st:k==='arrowdown'?st:0;S.sel.forEach(id=>{const it=byId(id);if(it&&!it.lock)moveItem(it,dx,dy,S.sel.size===1)});commit();return}
