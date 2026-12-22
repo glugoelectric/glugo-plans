@@ -206,10 +206,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=13</script>
+<script>window.APP_VER=14</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=4"></script><script src="solar-sheets.js?v=7"></script><script src="plan-set.js?v=4"></script>
+<script src="solar.js?v=4"></script><script src="solar-sheets.js?v=8"></script><script src="plan-set.js?v=5"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -451,10 +451,11 @@ function evCalc(e){
  else if(e.method==='mc')cond=`#${wire}/${e.neutral?3:2} MC cable, copper, with insulated #${g} equipment ground`;
  else cond=`${conduit} ${RACE[e.method].n} conduit with (2) #${wire} THHN for L1 and L2${e.neutral?`, (1) #${wire} THHN neutral`:''} and (1) #${g} THHN for equipment ground`;
  return {condLow,fillPct,autoC,csize:e.csize||'',amps,need,brk,brkLow,ob,auto,wire,minW,why,wireLow,ow,g,gBase,gUp,lim,conduit,fill,vd,cond,tabName:e.method==='nm'?'60°C (NM-B)':e.method==='mc'?'75°C terminations (MC)':'75°C THHN'};}
-function writeEv(p,silent){
- const e=p.ev,c=evCalc(e),find=t=>p.items.find(i=>i.tag===t);
- const sc_=find('ev-scope');if(sc_)sc_.body=`Installation of ${e.charger} rated for ${c.amps} amps ${e.loc} from ${e.panel}, on a new ${c.brk}A 2-pole breaker. Approximately ${e.dist} feet to EVSE location.`;
- const sp=find('ev-specs');if(sp)sp.body=[
+/* every text that comes from the EV tab, by block */
+function evTexts(p){const T={};
+ const e=p.ev,c=evCalc(e);
+ T['ev-scope']=`Installation of ${e.charger} rated for ${c.amps} amps ${e.loc} from ${e.panel}, on a new ${c.brk}A 2-pole breaker. Approximately ${e.dist} feet to EVSE location.`;
+ T['ev-specs']=[
   `1. EVSE: ${e.charger}, ${c.amps}A continuous output, ${e.mount==='wall'?'wall mounted':'pedestal mounted'}${e.outdoor?', listed for outdoor use':''}. EVSE shall be listed (CEC 625.6).`,
   `2. Branch circuit: dedicated ${c.brk}A 2-pole breaker, 240V. ${c.amps}A x 125% = ${c.need.toFixed(0)}A (CEC 625.41).`,
   `3. Conductors: ${c.cond}.`,
@@ -462,9 +463,10 @@ function writeEv(p,silent){
   `4. Equipment ground sized per CEC 250.122${c.gUp?`, increased from #${c.gBase} in proportion to the larger conductors per CEC 250.122(B)`:''}. Conductor ampacity per CEC 310.16, ${c.tabName}.`,
   `5. Voltage drop at ${e.dist} ft: ${c.vd.toFixed(2)}%${c.why==='vd'?` (conductors upsized from #${c.minW} to keep voltage drop at or below ${c.lim}%)`:c.why==='chosen'?` (conductors upsized from #${c.minW} code minimum)`:''}.`,
   `6. Existing ${e.panel} to remain. All work to comply with manufacturer installation instructions.`,...(e.lmd?[`7. Load management: ${e.lmdName||'EV energy management system (EVEMS)'} installed per CEC 625.42 and Article 750, limiting EVSE load to ${c.amps}A.`]:[]),...(p.lc&&p.lc.on?[`${e.lmd?8:7}. Electrical load calculation: see sheet ${lcCalc(p).no}.`]:[])].join('\n');
- const cd=find('ev-cond');if(cd)cd.s=c.cond.replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)');
- const ev=find('ev-evse');if(ev)ev.s=`EVSE rated for ${c.amps} amps\nto be installed ${e.outdoor?'outdoors':'indoors'}`;
- const lm=find('ev-lmd');if(lm)lm.s=`${e.lmdName||'Load management device (EVEMS)'}\nper CEC 625.42`;
+ T['ev-cond']=c.cond.replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)');
+ T['ev-evse']=e.mount==='pedestal'?`Pedestal EVSE rated for ${c.amps} amps\nin driveway, ${e.outdoor?'outdoors':'indoors'}`:`EVSE rated for ${c.amps} amps\nto be installed ${e.outdoor?'outdoors':'indoors'}`;
+ T['ev-lmd']=`${e.lmdName||'Load management device (EVEMS)'}\nper CEC 625.42`;T['ev-panel']=`Existing ${e.panel}`;return T}
+function writeEv(p,silent){const T=evTexts(p);p.items.forEach(i=>{if(i.tag&&T[i.tag]!=null){i[i.t==='note'?'body':'s']=T[i.tag];i.gen=T[i.tag];delete i.keep}});
  if(!silent)toast('Scope and specs written to the sheet');}
 
 /* ============ rendering ============ */
@@ -971,14 +973,14 @@ function sheetPane(){const sh=S.p.sheet,img=(src,h)=>`<img src="${src}" alt="" s
  <h5>Drawing</h5><div class="row">${F.sel('Snap to','sh.snapIn',snapIn(),[[0,'Off (free)'],[1,'1 inch'],[3,'3 inches'],[6,'6 inches'],[12,'1 foot']])}<span></span></div>
  ${F.chk('Keep walls straight (0°, 45°, 90°). Hold Shift for any angle.','sh.ortho',sh.ortho!==false)}${F.chk('Auto 3-way / 4-way switches when two or more switches share the same lights','sh.autoSw',sh.autoSw!==false)}${F.chk('Show grid on screen','sh.grid',sh.grid)}`}
 function evPane(){const e=S.p.ev,c=evCalc(e);
- return `${S.p.kind==='ev'?psEvSteps():''}<p class="empty" style="font-size:13px">Fill this in, then press Write to sheet. It updates the scope of work, the specifications block and the callouts.</p>
+ return `${S.p.kind==='ev'?psEvSteps():''}<p class="empty" style="font-size:13px">The scope of work, specifications and callouts on the sheet update while you type.</p>
  ${F.text('Charger make / model','e.charger',e.charger)}<div class="row">${F.num('Charger output (A)','e.amps',e.amps,1,6)}${F.num('Panel to EVSE (ft)','e.dist',e.dist,1,1)}</div><div class="row">${F.num('Breaker (A), blank = auto','e.brk',e.brk||'',5,0)}${F.sel('Wire size','e.wire',e.wire||'',[['','Auto (code min.)'],...AWG.slice(2).map(g=>[g,'#'+g])])}</div><div class="row">${F.num('Max voltage drop %, 0 = off','e.vdMax',e.vdMax??3,.5,0)}${F.sel('Conduit size','e.csize',e.csize||'',[['','Auto (smallest)'],...RACE.emt.s.map(([t])=>[t,t])])}</div>
  ${F.text('EVSE location (reads in scope)','e.loc',e.loc)}${F.text('Panel description','e.panel',e.panel)}
  <div class="row">${F.sel('Wiring method','e.method',e.method,[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div>
  ${F.chk('Outdoor installation','e.outdoor',e.outdoor)}${F.chk('Include neutral (NEMA 14-50 receptacle)','e.neutral',e.neutral)}
  ${F.chk('Load management device (EVEMS)','e.lmd',e.lmd)}${e.lmd?F.text('Device make / model','e.lmdName',e.lmdName||'','e.g. Tesla Neurio, DCC-12, Wallbox Power Boost'):''}
- <div class="res" id="evres">${evRes(c)}</div>
- <div class="acts"><button class="btn pri sm" data-act="evwrite">Write to sheet</button><button class="btn sm" data-act="evsyms">Add panel, EVSE, car</button><button class="btn sm" data-act="lc">Load calculation${S.p.lc&&S.p.lc.on?' (page 2 on)':''}</button><button class="btn sm" data-act="evcall">Add conduit callout</button>${e.lmd?'<button class="btn sm" data-act="evlmd">Add load management device</button>':''}</div>
+ <div id="evstale">${psStaleRow()}</div><div class="res" id="evres">${evRes(c)}</div>
+ <div class="acts">${psWriteBtn()}<button class="btn sm" data-act="evsyms">Add panel, EVSE, car</button><button class="btn sm" data-act="lc">Load calculation${S.p.lc&&S.p.lc.on?' (page 2 on)':''}</button><button class="btn sm" data-act="evcall">Add conduit callout</button>${e.lmd?'<button class="btn sm" data-act="evlmd">Add load management device</button>':''}</div>
  <p class="empty" style="font-size:12px">Breaker = output × 125%. Conductors per CEC 310.16 (75°C THHN and MC, 60°C NM-B), ground per 250.122, conduit fill per Chapter 9 at 40%. Check the result against the job before you submit.</p>${S.p.kind==='ev'?psEvInfo()+pvSpecPane():''}`}
 function evRes(c){return `<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}</b>${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
 function takePane(){const counts={};S.p.items.filter(i=>i.t==='sym').forEach(i=>counts[i.k]=(counts[i.k]||0)+1);
@@ -1003,7 +1005,7 @@ function setField(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type
  if(k.startsWith('pv.')){pvSet(el,k);return}
  if(k.startsWith('st.')){psSet(el,k,v);return}
  if(k.startsWith('g.')){SET[k.slice(2)]=v;saveSet();render();return}
- if(k.startsWith('e.')){S.p.ev[k.slice(2)]=el.type==='number'?(parseFloat(v)||0):v;if(k==='e.lmd'){queueSave();renderPane();return}const r=document.getElementById('evres');if(r)r.innerHTML=evRes(evCalc(S.p.ev));queueSave();return}
+ if(k.startsWith('e.')){S.p.ev[k.slice(2)]=el.type==='number'?(parseFloat(v)||0):v;if(k==='e.lmd'){psLive();queueSave();renderPane();return}if(!focusSnap){snap();focusSnap=true}const r=document.getElementById('evres');if(r)r.innerHTML=evRes(evCalc(S.p.ev));psLive();queueSave();return}
  if(!focusSnap){snap();focusSnap=true}
  S.sel.forEach(id=>{const it=byId(id);if(!it)return;if((k==='lab'||k==='lfs')&&it.t!=='sym'&&S.sel.size>1)return;it[k]=v;if(k==='kind'&&it.t==='run')it.w=RUNK[v].w});render();queueSave();
  if(el.tagName==='SELECT'||el.type==='checkbox'){renderPane();focusSnap=false}}
@@ -1041,7 +1043,7 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
  case 'sig':pickImage(src=>{SET.sig=src;saveSet();render();renderPane()},600,true);break;
  case 'signpad':signPad();break;
  case 'nologo':SET.logo='';SET.noLogo=true;saveSet();render();renderPane();break;case 'nosig':SET.sig='';saveSet();render();renderPane();break;
- case 'evwrite':snap();ensureEvBlocks();writeEv(S.p);commit();break;
+ case 'evwrite':snap();ensureEvBlocks();writeEv(S.p);commit();renderPane();break;
  case 'evsyms':{snap();const cx=(M+DX2)/2,cy=H/2,has=k=>S.p.items.some(i=>i.t==='sym'&&i.k===k);const add=[];
   if(!has('panel'))add.push(addTo(S.p,{t:'sym',k:'panel',x:cx-60,y:cy,r:0,sz:1,lab:''}));if(!has('evse'))add.push(addTo(S.p,{t:'sym',k:'evse',x:cx+20,y:cy,r:0,sz:1,lab:''}));if(!has('car')&&!has('car2')&&!S.p.items.some(i=>i.src==='builtin:car'))add.push(addCarPic(cx+20,cy+80,90));
   S.sel=new Set(add.map(i=>i.id));commit();toast(add.length?'Added. Drag them into place.':'Panel, EVSE and car are already on the sheet.');break}
@@ -1327,7 +1329,7 @@ function generateEvSite(o){const name=`EV charger${o.addr?' - '+String(o.addr).s
  addTo(p,{t:'callout',x:390,y:556,ax:(px+16+ex)/2,ay:cy,fs:8,s:'',tag:'ev-cond'});
  addTo(p,{t:'callout',x:540,y:597,ax:px-2,ay:py+3,fs:8,s:`${pIn?'Existing':'Existing'} ${p.ev.panel}${pIn?' (inside garage)':''}`});
  addTo(p,{t:'callout',x:ped?772:808,y:ped?566:548,ax:ex+(inside?0:4),ay:ey+(inside?-6:4),fs:8,s:'',tag:'ev-evse'});
- writeEv(p,true);const ev=p.items.find(i=>i.tag==='ev-evse');if(ev)ev.s=ped?`Pedestal EVSE rated for ${p.ev.amps} amps\nin driveway, outdoors`:ev.s;
+ writeEv(p,true);
  return p}
 function genModal(type){const m=document.getElementById('modal');S.genType=type||S.genType||'house';const T=S.genType;
  const g=S.genLast||{text:'4 bedroom, 2 full bathroom, living room, kitchen, one story 1500 square feet house with laundry and a 2-car garage. Outlets in bathrooms, bedrooms, kitchen and laundry. 4 recessed lights in each bedroom, kitchen and living room. General outlets every 12 feet, kitchen counter outlets every 48 inches.',beds:4,full:2,half:0,sqft:1500,garage:2,laundry:true,dining:false,ev:false,exterior:true,recBed:4,recKit:4,recLiv:4,gen:12,counter:48};
@@ -1478,7 +1480,7 @@ function lcModal(){const m=document.getElementById('modal'),L=lcData(S.p);
 function lcRefresh(){const c=lcCalc(S.p);document.querySelectorAll('[data-lct]').forEach(b=>{const [k,i]=b.dataset.lct.split('.');const r=(k==='rows'?c.rows:c.hv)[+i];b.textContent=r?nf(r.t):''});
  const r=document.getElementById('lcRes');if(r)r.innerHTML=`<span>General load</span><b>${nf(c.gen)} VA → ${nf(c.sub1)} VA after demand</b><span>Heating / AC</span><b>${nf(c.sub2)} VA</b><span>Calculated load</span><b>${nf(c.total)} VA = ${nf(c.amps,1)} A</b><span>Spare capacity</span><b>${nf(c.spare,1)} A of ${nf(c.panel)} A</b><span>With EVSE</span><b>${nf(c.withEv,1)} A (EVSE ${nf(c.evA,1)} A)</b><span>Max EVSE, no LMD</span><b>${nf(c.maxNoLmd,1)} A output</b><span>Load management</span><b style="color:${c.lmd?'var(--danger)':'inherit'}">${c.lmd?'REQUIRED':'Not required'}</b>`}
 document.getElementById('modal').addEventListener('input',e=>{const k=e.target.dataset.lc;if(!k)return;const L=lcData(S.p),v=e.target.value;
- if(k==='customer'||k==='no')L[k]=v;else if(k==='panel')L.panel=+v||0;else if(k==='volts')L.volts=+v||240;else if(k==='evamps')S.p.ev.amps=+v||0;
+ if(k==='customer'||k==='no')L[k]=v;else if(k==='panel')L.panel=+v||0;else if(k==='volts')L.volts=+v||240;else if(k==='evamps'){S.p.ev.amps=+v||0;psLive()}
  else{const [arr,i,f]=k.split('.');L[arr][+i][f]=f==='n'?v:(+v||0)}lcRefresh();queueSave()});
 document.getElementById('modal').addEventListener('change',e=>{if(e.target.dataset.lcfs){lcData(S.p).fs=+e.target.value;queueSave();return}if(e.target.id==='lcOn'){lcData(S.p).on=e.target.checked;queueSave();if(S.p.ev)writeEv(S.p,true);render()}});
 document.getElementById('modal').addEventListener('click',e=>{const d=e.target.closest('[data-lcdel]');if(d){const [arr,i]=d.dataset.lcdel.split('.');lcData(S.p)[arr].splice(+i,1);queueSave();lcModal();return}
@@ -1494,12 +1496,12 @@ function pvSize(){const b=document.getElementById('pvBody');b.querySelectorAll('
  else{svg.style.width=P.w/72+'in';svg.style.height=P.h/72+'in'}})}
 async function openPreview(lcOnly){await pvReady();const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=asCopy(S.copy,()=>(lcOnly&&!two?'':(setPages()||[exportSVGString()]).join(''))+(two||lcOnly?loadSVGString():''));document.getElementById('pvCopy').value=S.copy?'cust':'city';
  document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${setPages()?(asCopy(S.copy,setPages).length+(two?1:0))+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
-document.getElementById('bPrev').onclick=()=>{S.copy=false;openPreview()};document.getElementById('pvCopy').onchange=e=>{S.copy=e.target.value==='cust';openPreview(S.pvLc)};
+document.getElementById('bPrev').onclick=()=>psGuard(()=>{S.copy=false;openPreview()});document.getElementById('pvCopy').onchange=e=>{S.copy=e.target.value==='cust';openPreview(S.pvLc)};
 document.getElementById('pvPaper').onchange=e=>{S.p.sheet.paper=e.target.value;queueSave();openPreview(S.pvLc);if(e.target.value==='letter')toast('Letter prints the sheet at 65%. Scaled drawings get a bar scale; the smallest notes get small.')};
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').hidden=true;
 document.getElementById('pvFit').onclick=()=>{pvMode='fit';pvSize()};
 document.getElementById('pvFull').onclick=()=>{pvMode='full';pvSize()};
-document.getElementById('pvPdf').onclick=()=>exportPDF(S.copy);
+document.getElementById('pvPdf').onclick=()=>psGuard(()=>exportPDF(S.copy));
 addEventListener('resize',()=>{if(!document.getElementById('pv').hidden)pvSize()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('pv').hidden){document.getElementById('pv').hidden=true;e.stopImmediatePropagation()}},true);
 /* ============ cloud sync (Claude account, private per user) ============ */
@@ -1582,7 +1584,7 @@ document.getElementById('pname').oninput=e=>{if(S.p.sheet.pname===S.p.name)S.p.s
 document.getElementById('bProjects').onclick=projectsModal;
 
 document.getElementById('bUndo').onclick=undo;document.getElementById('bRedo').onclick=redo;
-document.getElementById('bPdf').onclick=pdfModal;
+document.getElementById('bPdf').onclick=()=>psGuard(pdfModal);
 document.getElementById('zIn').onclick=()=>{const r=rect();zoomAt(.8,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zOut').onclick=()=>{const r=rect();zoomAt(1.25,r.left+r.width/2,r.top+r.height/2)};
 document.getElementById('zFit').onclick=fit;
@@ -1590,7 +1592,7 @@ const menu=document.getElementById('menu');
 document.getElementById('bMore').onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('#menu'))menu.hidden=true});
 menu.onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;menu.hidden=true;const m=b.dataset.m;
- if(m==='png')exportPNG();if(m==='svg')saveFile(fname('svg'),new Blob([exportSVGString()],{type:'image/svg+xml'}));
+ if(m==='png')psGuard(exportPNG);if(m==='svg')psGuard(()=>saveFile(fname('svg'),new Blob([exportSVGString()],{type:'image/svg+xml'})));
  if(m==='json')saveFile(fname('json').replace(/ - [^-]*\.json$/,'.json'),new Blob([JSON.stringify(pvRefs().length?await pvPacked():S.p)],{type:'application/json'}));
  if(m==='import')document.getElementById('fileJson').click();if(m==='bg')addBackground();if(m==='paste')pasteModal();if(m==='lc')lcModal();if(m==='pic')addPicture()};
 document.getElementById('bPal').onclick=()=>{document.getElementById('palette').classList.toggle('open');document.getElementById('inspector').classList.remove('open')};
