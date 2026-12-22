@@ -7,7 +7,7 @@ const pvDef=()=>({owner:'',apn:'',jur:'City of Modesto',util:'MID',occ:'R-3 / U'
  comb:'Enphase IQ Combiner 5',lowC:-5,hiC:40,run:80,run2:10,brW:'10',outW:'',vdMax:2,
  mspN:'',mspBus:'',mspMain:'',ic:'bf',newMain:175,ail:'',genSock:'',discN:'',discA:'60',
  roof:'Composition shingle',layers:'1',pitch:'',rafter:'',rspc:'',rspan:'',rackN:'',mount:'',mspc:'',lag:'',gap:'',rackPsf:.5,roofA:'',ridge:'36',kwh:'',prod:'',fireR:'',wind:'',snow:'0',notes:'',
- ptype:'Single family residence',constr:'V-B',street:'',lotW:'',lotD:'',setF:'',setL:'',front:'B',drvW:18,drvO:0,vic:null,sat:null,specs:[]});
+ ptype:'Single family residence',constr:'V-B',street:'',lotW:'',lotD:'',setF:'',setL:'',front:'B',drvW:18,drvO:0,vic:null,sat:null,specs:[],site:null,org:null});
 function pvD(p){p=p||S.p;if(!p.pv)p.pv=pvDef();else{const d=pvDef();for(const k in d)if(p.pv[k]===undefined)p.pv[k]=d[k]}return p.pv}
 const pvUtil=u=>({MID:{n:'Modesto Irrigation District (MID)',disc:2,gen:1},'PG&E':{n:'Pacific Gas and Electric (PG&E)',disc:1,gen:0},TID:{n:'Turlock Irrigation District (TID)',disc:1,gen:0},other:{n:'Serving utility',disc:1,gen:0}}[u]||{n:'Serving utility',disc:1,gen:0});
 const PVA90={14:25,12:30,10:40,8:55,6:75,4:95,3:115,2:130,1:145,'1/0':170,'2/0':195};
