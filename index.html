@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=44</script>
+<script>window.APP_VER=45</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=16"></script><script src="plan-set.js?v=25"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="photo.js?v=2"></script><script src="lidar.js?v=1"></script><script src="roof3d.js?v=1"></script><script src="roofnet.js?v=1"></script><script src="menu.js?v=5"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=5"></script><script src="pge.js?v=1"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=16"></script><script src="plan-set.js?v=25"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="photo.js?v=2"></script><script src="lidar.js?v=1"></script><script src="roof3d.js?v=1"></script><script src="roofnet.js?v=1"></script><script src="menu.js?v=5"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=6"></script><script src="pge.js?v=2"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -229,7 +229,7 @@ const RUNK={conduit:{n:'Conduit run',tag:'',col:'#80878e',w:2.2,dash:''},mc:{n:'
 const rk=it=>RUNK[it.kind]||RUNK.conduit;
 const SCALES=[
  {id:'q',n:'1/4" = 1\'-0"',ppf:18},{id:'t',n:'3/16" = 1\'-0"',ppf:13.5},{id:'e',n:'1/8" = 1\'-0"',ppf:9},
- {id:'h',n:'1/2" = 1\'-0"',ppf:36},{id:'s10',n:'1" = 10\'-0"',ppf:7.2},{id:'s332',n:'3/32" = 1\'-0"',ppf:6.75},{id:'s116',n:'1/16" = 1\'-0"',ppf:4.5},{id:'s20',n:'1" = 20\'-0"',ppf:3.6},{id:'nts',n:'Not to scale',ppf:18}];
+ {id:'h',n:'1/2" = 1\'-0"',ppf:36},{id:'s10',n:'1" = 10\'-0"',ppf:7.2},{id:'s332',n:'3/32" = 1\'-0"',ppf:6.75},{id:'s116',n:'1/16" = 1\'-0"',ppf:4.5},{id:'s20',n:'1" = 20\'-0"',ppf:3.6},{id:'s30',n:'1" = 30\'-0"',ppf:2.4},{id:'nts',n:'Not to scale',ppf:18}];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TX=(s,x,y,fs,a='middle',b)=>`<text x="${x}" y="${y}" font-size="${fs}" text-anchor="${a}" fill="#000" stroke="none"${b?' font-weight="bold"':''}>${esc(s)}</text>`;
 function blades(n,r0,r1,w0,w1,rot0){let o='';for(let i=0;i<n;i++){const a=(rot0+i*360/n)*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
@@ -712,9 +712,9 @@ function handlesSVG(){const u=upx(),r=6*u;let o='';
  return o}
 
 /* ============ undo ============ */
-function snap(){S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet()}));if(S.undo.length>100)S.undo.shift();S.redo=[]}
-function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet()}));const s=JSON.parse(S.undo.pop());S.p.items=s.items;S.p.nid=s.nid;S.sel.clear();if(rsPut(s.ev)){psLive();if(S.tab==='ev')renderPane()}commit()}
-function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet()}));const s=JSON.parse(S.redo.pop());S.p.items=s.items;S.p.nid=s.nid;S.sel.clear();if(rsPut(s.ev)){psLive();if(S.tab==='ev')renderPane()}commit()}
+function snap(){S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet(),vw:pgVw()}));if(S.undo.length>100)S.undo.shift();S.redo=[]}
+function undo(){if(!S.undo.length)return;S.redo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet(),vw:pgVw()}));const s=JSON.parse(S.undo.pop());S.p.items=s.items;S.p.nid=s.nid;pgVw(s.vw);S.sel.clear();if(rsPut(s.ev)){psLive();if(S.tab==='ev')renderPane()}commit()}
+function redo(){if(!S.redo.length)return;S.undo.push(JSON.stringify({items:S.p.items,nid:S.p.nid,ev:rsGet(),vw:pgVw()}));const s=JSON.parse(S.redo.pop());S.p.items=s.items;S.p.nid=s.nid;pgVw(s.vw);S.sel.clear();if(rsPut(s.ev)){psLive();if(S.tab==='ev')renderPane()}commit()}
 function commit(){render();queueSave();if(S.tab==='sel')renderPane();else if(S.tab==='take')renderPane()}
 
 /* ============ tools ============ */
