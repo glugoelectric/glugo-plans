@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=34</script>
+<script>window.APP_VER=35</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=18"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=1"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=19"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=1"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -457,12 +457,13 @@ function evCalc(e){
  if(raceway){fill=n*AREA[wire]+AREA[g];const L=RACE[e.method].s,r=L.find(([,a])=>a>=fill);autoC=r?r[0]:'larger';conduit=autoC;
   const oc=e.csize&&L.find(([t])=>t===e.csize);if(oc){if(oc[1]>=fill)conduit=oc[0];else condLow=true}
   const sel=L.find(([t])=>t===conduit);if(sel)fillPct=fill/(sel[1]/.4)*100}
- const vd=vdOf(wire);let cond,condE='',condM='';
+ const vd=vdOf(wire),inW=['mc','nm','emtmc'].includes(e.method)?String(e.mcIn||''):'';let cond,condE='',condM='';
  if(e.method==='nm')cond=`#${wire}/${e.neutral?3:2} NM-B copper cable with ground`;
  else if(e.method==='mc')cond=`#${wire}/${e.neutral?3:2} MC cable, copper, with insulated #${g} equipment ground`;
  else cond=`${conduit} ${RACE[e.method].n} conduit with (2) #${wire} THHN for L1 and L2${e.neutral?`, (1) #${wire} THHN neutral`:''} and (1) #${g} THHN for equipment ground`;
- if(e.method==='emtmc'){condE=cond;condM=`#${wire}/${e.neutral?3:2} MC cable, copper, with #${g} equipment ground`;cond=`${condE} outside, and ${condM} inside`}
- return {condE,condM,gOwn,gMin,gLow,condLow,fillPct,autoC,csize:e.csize||'',amps,need,brk,brkLow,ob,auto,wire,minW,why,wireLow,ow,g,gBase,gUp,lim,conduit,fill,vd,cond,tabName:e.method==='nm'?'60°C (NM-B)':e.method==='mc'?'75°C terminations (MC)':'75°C THHN'};}
+ if(e.method==='emtmc'){condE=cond;condM=`#${wire}/${e.neutral?3:2} MC cable, copper, with #${g} equipment ground`;cond=`${condE} outside, and ${condM} ${inW?'run in the '+inW:'inside'}`}
+ else if(inW)cond+=`, run in the ${inW}`;
+ return {condE,condM,inW,gOwn,gMin,gLow,condLow,fillPct,autoC,csize:e.csize||'',amps,need,brk,brkLow,ob,auto,wire,minW,why,wireLow,ow,g,gBase,gUp,lim,conduit,fill,vd,cond,tabName:e.method==='nm'?'60°C (NM-B)':e.method==='mc'?'75°C terminations (MC)':'75°C THHN'};}
 /* where the charger circuit starts: the main panel, or a sub panel fed from it */
 /* feeder from the main panel to a new sub panel, sized from its breaker: copper, 75 degree terminations, ampacity not below the breaker, full size neutral */
 const FA={...A75,'3/0':200,'4/0':230},FAREA={...AREA,'3/0':.2679,'4/0':.3237},FCM={...CM,'3/0':167800,'4/0':211600},FAWG=[...AWG.slice(3),'3/0','4/0'];
@@ -497,7 +498,7 @@ function evTexts(p){const T={};
   `4. Equipment ground sized per CEC 250.122${c.gUp?`, increased from #${c.gBase} in proportion to the larger conductors per CEC 250.122(B)`:''}${c.gOwn?`, #${c.g} used, larger than the #${c.gMin} minimum`:''}. Conductor ampacity per CEC 310.16, ${c.tabName}.`,
   `5. Voltage drop at ${e.dist} ft: ${c.vd.toFixed(2)}%${c.why==='vd'?` (conductors upsized from #${c.minW} to keep voltage drop at or below ${c.lim}%)`:c.why==='chosen'?` (conductors upsized from #${c.minW} code minimum)`:''}.`,
   `6. ${src.sub?src.txt:`Existing ${e.panel} to remain.`} All work to comply with manufacturer installation instructions.`,...(e.lmd?[`7. Load management: ${e.lmdName||'EV energy management system (EVEMS)'} installed per CEC 625.42 and Article 750, limiting EVSE load to ${c.amps}A.`]:[]),...(p.lc&&p.lc.on?[`${e.lmd?8:7}. Electrical load calculation: see sheet ${lcCalc(p).no}.`]:[])].join('\n');
- T['ev-mc']=c.condM;T['ev-cond']=(c.condE||c.cond).replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)');
+ T['ev-mc']=c.condM+(c.inW?`\nrun in the ${c.inW}`:'');T['ev-cond']=(c.condE||c.cond).replace(', run in the ','\nrun in the ').replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)');
  T['ev-evse']=e.mount==='pedestal'?`Pedestal EVSE rated for ${c.amps} amps\nin driveway, ${e.outdoor?'outdoors':'indoors'}`:`EVSE rated for ${c.amps} amps\nto be installed ${e.outdoor?'outdoors':'indoors'}`;
  T['ev-lmd']=`${e.lmdName||'Load management device (EVEMS)'}\nper CEC 625.42`;T['ev-panel']=src.note;if(src.nw)T['ev-feed']=src.fw?`Feeder: ${src.fw}`:src.fd?`Feeder: ${src.fd.cond.replace(' for L1, L2 and neutral and (1)',' for L1, L2, N\nand (1)').replace(' for equipment ground',' ground')}`:'Feeder: TBD';if(src.sub)T['ev-main']=`Existing ${e.panel}`;return T}
 function writeEv(p,silent){const T=evTexts(p);p.items.forEach(i=>{if(i.tag&&T[i.tag]!=null){i[i.t==='note'?'body':'s']=T[i.tag];i.gen=T[i.tag];delete i.keep}});
@@ -1024,7 +1025,7 @@ function evPane(){psLc();psFeedNote();const e=S.p.ev,c=evCalc(e);
  return `${S.p.kind==='ev'?psUpCard()+psEvSteps():''}<p class="empty" style="font-size:13px">The scope of work, specifications and callouts on the sheet update while you type.</p>
  <h5>Charger</h5>${PM('Charger','e.mdl',psMdl(e),'chg')}${psMdl(e)==='other'?F.text('Charger make and model','e.charger',e.charger):''}
  ${PN('Output','e.amps',e.amps,evAmpList(evMod(psMdl(e)),e.amps),' A','')}
- ${F.sel('Wiring method for charger','e.method',e.method,[['emt','EMT + THHN'],['emtmc','EMT outside, MC inside'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}
+ ${F.sel('Wiring method for charger','e.method',e.method,[['emt','EMT + THHN'],['emtmc','EMT outside, MC inside'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}${['mc','nm','emtmc'].includes(e.method)?F.sel(e.method==='nm'?'NM-B cable runs in':'MC cable runs in','e.mcIn',e.mcIn||'',[['','Not shown'],['attic','Attic'],['crawlspace','Crawlspace'],['walls','Walls'],['attic and walls','Attic and walls'],['crawlspace and walls','Crawlspace and walls'],['attic and crawlspace','Attic and crawlspace']]):''}
  ${PK('Location (reads in the scope)','e.loc',e.loc,'loc')}<div class="row">${F.num(evSrc(e).sub?'Sub panel to charger (ft)':'Panel to charger (ft)','e.dist',e.dist,1,1)}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div>${F.chk('Outdoors','e.outdoor',e.outdoor)}
  <h5>Power from</h5>${F.sel('Charger is fed from','e.fed',e.fed||'main',[['main','Main panel'],['sub','Existing sub panel'],['new','New sub panel']])}${evMainH(e,evSrc(e).sub?'Main panel':'Existing panel')}${evSrc(e).sub?evSubH(e)+(e.fed==='new'?`<div class="row">${F.sel('Wiring method for sub panel','e.subM',e.subM||'emt',[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable']])}${F.num('Main to sub panel (ft)','e.subD',e.subD||'',1,0)}</div>`:''):''}
  <h5>Sizes</h5>
@@ -1059,7 +1060,7 @@ function setField(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type
  if(k.startsWith('pv.')){pvSet(el,k);return}
  if(k.startsWith('st.')){psSet(el,k,v);return}
  if(k.startsWith('g.')){SET[k.slice(2)]=v;saveSet();render();return}
- if(k.startsWith('e.')){if(k==='e.fed'){psFed(v);return}S.p.ev[k.slice(2)]=k==='e.subLd'&&el.value===''?'':el.type==='number'?(parseFloat(v)||0):v;if(k==='e.lmd'){psLive();queueSave();renderPane();return}if(!focusSnap){snap();focusSnap=true}const r=document.getElementById('evres');if(r)r.innerHTML=evRes(evCalc(S.p.ev));psLive();queueSave();return}
+ if(k.startsWith('e.')){if(k==='e.fed'){psFed(v);return}S.p.ev[k.slice(2)]=k==='e.subLd'&&el.value===''?'':el.type==='number'?(parseFloat(v)||0):v;if(k==='e.lmd'){psLive();queueSave();renderPane();return}if(!focusSnap){snap();focusSnap=true}const r=document.getElementById('evres');if(r)r.innerHTML=evRes(evCalc(S.p.ev));psLive();queueSave();if(k==='e.method')renderPane();return}
  if(!focusSnap){snap();focusSnap=true}
  S.sel.forEach(id=>{const it=byId(id);if(!it)return;if((k==='lab'||k==='lfs')&&it.t!=='sym'&&S.sel.size>1)return;it[k]=v;if(k==='kind'&&it.t==='run')it.w=RUNK[v].w});render();queueSave();
  if(el.tagName==='SELECT'||el.type==='checkbox'){renderPane();focusSnap=false}}
