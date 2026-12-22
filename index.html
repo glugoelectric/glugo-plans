@@ -71,7 +71,8 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 .fld>span{font-size:12px;color:var(--mut)}
 .fld input,.fld select,.fld textarea{border:1px solid var(--line);background:var(--panel2);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
 .fld textarea{resize:vertical;min-height:70px;line-height:1.35}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.fld input,.fld select,.fld textarea,#symq{box-sizing:border-box}
 .chk{display:flex;gap:8px;align-items:center;font-size:13px}
 .acts{display:flex;flex-wrap:wrap;gap:6px}
 .empty{color:var(--mut);line-height:1.45;margin:0}
@@ -204,6 +205,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
+<script src="solar.js?v=1"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -333,8 +335,8 @@ function saveProject(){if(!S.p)return;S.p.updated=Date.now();
 let saveT;const queueSave=()=>{clearTimeout(saveT);saveT=setTimeout(saveProject,350)};
 function blankProject(kind,name){
  const p={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,kind,nid:1,updated:Date.now(),
-  sheet:{title:kind==='ev'?'EV Charger Site Plan':'Electrical Floor Plan',no:kind==='ev'?'P 1.0':'E-1',scale:kind==='ev'?'nts':'q',date:today(),
-   pname:kind==='ev'?'EV charger':'Electrical floor plan',addr:'',grid:true,snapIn:3,ortho:true,stampH:144,stampLabel:'',disclaimer:true},
+  sheet:{title:kind==='pv'?'Site and Roof Plan':kind==='ev'?'EV Charger Site Plan':'Electrical Floor Plan',no:kind==='pv'?'PV-2':kind==='ev'?'P 1.0':'E-1',scale:kind==='pv'?'e':kind==='ev'?'nts':'q',date:today(),
+   pname:kind==='pv'?'Rooftop solar':kind==='ev'?'EV charger':'Electrical floor plan',addr:'',grid:true,snapIn:3,ortho:true,stampH:144,stampLabel:'',disclaimer:true},
   ev:{charger:'Tesla Wall Connector',amps:48,loc:'outside of the garage',outdoor:true,dist:5,panel:'200A main panel',method:'emt',neutral:false,mount:'wall'},items:[]};
  return p;}
 function addTo(p,o){o.id='i'+(p.nid++);p.items.push(o);return o}
@@ -393,9 +395,9 @@ function sampleEv(){
  writeEv(p,true);return p;}
 function openProject(id){const p=LS.get('glp.p.'+id,null);if(!p){toast('That project could not be found.');return}
  if(typeof CLOUD!=='undefined'){CLOUD.base=CLOUD.base||{};if(CLOUD.base[id]==null)CLOUD.base[id]=p.updated||0}
- S.p=p;S.sel.clear();S.undo=[];S.redo=[];S.draft=null;setTool('select');document.getElementById('pname').value=p.name;svcMode(p.kind==='svc');fit();renderAll();LS.set('glp.last',id)}
-function newProject(kind){const p=blankProject(kind,kind==='ev'?'New EV charger permit':kind==='svc'?'New service plan':'New floor plan');if(kind==='svc')p.svc=null;else kind==='ev'?evTemplate(p):planTemplate(p);
- S.p=p;saveProject();openProject(p.id);if(kind==='ev')setTab('ev');}
+ S.p=p;S.sel.clear();S.undo=[];S.redo=[];S.draft=null;setTool('select');document.getElementById('pname').value=p.name;svcMode(p.kind==='svc');document.querySelector('.tab[data-tab="ev"]').textContent=p.kind==='pv'?'Solar':'EV permit';fit();renderAll();LS.set('glp.last',id)}
+function newProject(kind){const p=blankProject(kind,kind==='ev'?'New EV charger permit':kind==='pv'?'New solar permit':kind==='svc'?'New service plan':'New floor plan');if(kind==='svc')p.svc=null;else if(kind==='pv')pvTemplate(p);else kind==='ev'?evTemplate(p):planTemplate(p);
+ S.p=p;saveProject();openProject(p.id);if(kind==='ev'||kind==='pv')setTab('ev');}
 
 /* ============ service plans (realistic parts on a job photo) ============ */
 const SVC={ready:false,pending:null};
@@ -490,6 +492,7 @@ function itemSVG(it,ex){
  switch(it.t){
  case 'img':{if(ex&&it.noprint)return '';const src=imgSrc(it.src),cr=cropRect(it),cid='crop_'+it.id;
   return `<g${id}${it.pic?'':' clip-path="url(#drawClip)"'}>${cr?`<clipPath id="${cid}"><rect x="${cr.x}" y="${cr.y}" width="${cr.w}" height="${cr.h}"/></clipPath><g clip-path="url(#${cid})">`:''}<image x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" opacity="${it.op??.6}" preserveAspectRatio="none" href="${src}" xlink:href="${src}"${it.r?` transform="rotate(${it.r} ${f2(it.x+it.w/2)} ${f2(it.y+it.h/2)})"`:''}/>${cr?'</g>':''}</g>`}
+ case 'pvarr':return pvArrSVG(it,ex);
  case 'wall':return `<g${id}><line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="#000" stroke-width="${it.w||5}" stroke-linecap="square"/>${ex?'':`<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="transparent" stroke-width="14"/>`}</g>`;
  case 'run':{const pts=it.pts||[],K=rk(it),d=runPath(pts,it.rad==null?7:+it.rad);let o=`<g${id}><path d="${d}" fill="none" stroke="${K.col}" stroke-width="${it.w||K.w}" stroke-linejoin="round" stroke-linecap="${K.dash?'butt':'round'}"${K.dash?` stroke-dasharray="${K.dash}"`:''}/>`;if(!ex&&typeof rkMarks==='function')o+=rkMarks(it);
   if(pts.length>1&&(it.lab||K.tag)){let bi=0,bl=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(l>bl){bl=l;bi=i}}const a=pts[bi-1],b=pts[bi];let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
@@ -581,7 +584,7 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
  o+=`<text x="${xc+8}" y="${y+12}" font-size="6.5" fill="#444" letter-spacing=".6">SHEET</text>`+TX(sh.no,xc+w/4,y+42,17,'middle',1);
  if(!ex){Z(y,SEC.foot,'scale',x,w/2);Z(y,SEC.foot,'no',xc,w/2)}
  return o+zones+'</g>'}
-const ORDER={img:0,wall:1,line:2,run:2,door:3,win:3,dim:4,wire:5,sym:6,text:7,note:7,callout:8,legend:9};
+const ORDER={img:0,pvarr:2.5,wall:1,line:2,run:2,door:3,win:3,dim:4,wire:5,sym:6,text:7,note:7,callout:8,legend:9};
 function sheetSVG(ex){const SV=S.p.kind==='svc',DXX=SV?W-M:DX2;
  let o=`<g font-family="${FONT}"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><defs><clipPath id="drawClip"><rect x="${M}" y="${M}" width="${DXX-M}" height="${H-2*M}"/></clipPath></defs>`;
  if(!ex&&S.p.sheet.grid){const f=sc().ppf,gs=f>=7?f:f*5,major=gs*5;let g='';
@@ -857,7 +860,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const lines=e.deltaMode===1?1
  else{const k=upx()*lines*1.2;S.view.x+=e.deltaX*k;S.view.y+=e.deltaY*k;viewChanged()}},{passive:false});
 
 /* ============ keyboard ============ */
-function rotSel(d){snap();S.sel.forEach(id=>{const it=byId(id);if(!it)return;if(it.t==='sym'||it.t==='door'||it.t==='win'||it.t==='text')it[it.t==='text'?'rot':'r']=(((it[it.t==='text'?'rot':'r']||0)+d)%360+360)%360});commit()}
+function rotSel(d){snap();S.sel.forEach(id=>{const it=byId(id);if(!it)return;if(it.t==='sym'||it.t==='door'||it.t==='win'||it.t==='pvarr'||it.t==='text')it[it.t==='text'?'rot':'r']=(((it[it.t==='text'?'rot':'r']||0)+d)%360+360)%360});commit()}
 // Auto 3-way / 4-way: switches tied to the same lights by switch legs
 const SWF={s1:'std',s3:'std',s4:'std',sd:'dim',sd3:'dim'};
 function autoSwitch(announce,touch){if(!S.p||S.p.sheet.autoSw===false)return;const syms=S.p.items.filter(i=>i.t==='sym'),adj=new Map(syms.map(s=>[s.id,[]]));
@@ -906,7 +909,7 @@ const F={
  sel:(l,k,v,opts)=>`<label class="fld"><span>${l}</span><select data-k="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`,
  chk:(l,k,v)=>`<label class="chk"><input type="checkbox" data-k="${k}" ${v?'checked':''}> ${l}</label>`,
  acts:a=>`<div class="acts">${a.map(([act,l,cl=''])=>`<button class="btn sm ${cl}" data-act="${act}">${l}</button>`).join('')}</div>`};
-const NAMES={run:'Conduit run',wall:'Wall',line:'Line',door:'Door',win:'Window',dim:'Dimension',wire:'Wire',sym:'Symbol',text:'Text',note:'Notes block',callout:'Callout',legend:'Legend',img:'Background image'};
+const NAMES={run:'Conduit run',wall:'Wall',line:'Line',door:'Door',win:'Window',dim:'Dimension',wire:'Wire',sym:'Symbol',text:'Text',note:'Notes block',callout:'Callout',legend:'Legend',img:'Background image',pvarr:'Solar panels'};
 function selPane(){
  const items=[...S.sel].map(byId).filter(Boolean);
  if(!items.length)return `<h3>Nothing selected</h3><p class="empty">Pick a symbol from the palette and tap the sheet to place it. Use the switch leg tool to draw the dashed arc from a switch to its lights.</p>
@@ -922,6 +925,7 @@ function selPane(){
  case 'run':{const L=it.pts.reduce((a,q,i)=>i?a+Math.hypot(q.x-it.pts[i-1].x,q.y-it.pts[i-1].y):0,0),av=S.actV!=null&&S.actV<it.pts.length;
   o+=`<p class="empty" style="font-size:12.5px">Drag a white dot to move a bend or end. Drag a yellow + to add a bend there. Tap a white dot, then delete it below. Bends line up straight with their neighbors.</p>`+F.sel('Type','kind',it.kind||'conduit',[['conduit','Conduit (gray)'],['mc','MC cable'],['nm','Non-metallic (NM) cable']])+F.text('Label along run','lab',it.lab,it.kind==='mc'?'e.g. 6/2 MC':it.kind==='nm'?'e.g. 12/2 NM-B':'e.g. 3/4" EMT')+F.sel('Corners','rad',it.rad==null?7:it.rad,[[7,'Bender bends (smooth)'],[12,'Wide sweep'],[0,'Sharp']])+`<div class="row">${F.num('Weight (pt)','w',it.w||2.2,.2,.4)}<label class="fld"><span>Drawn length</span><input value="${esc(ftIn(L))}" disabled></label></div>`
    +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
+ case 'pvarr':o+=pvArrPane(it);break;
  case 'door':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°'],['flipd','Flip swing']]);break;
  case 'win':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°']]);break;
  case 'dim':o+=F.num('Offset from object','off',it.off??14,2)+F.text('Override text','lab',it.lab,ftIn(Math.hypot(it.x2-it.x1,it.y2-it.y1)));break;
@@ -972,16 +976,17 @@ function takePane(){const counts={};S.p.items.filter(i=>i.t==='sym').forEach(i=>
  o+=`</div><h5>Wiring</h5><div class="take"><div><span>Switch legs drawn</span><b>${legs}</b></div><div><span>Home runs</span><b>${hrs.length}</b></div><div><span>Conduit runs (drawn length)</span><b>${lenF('conduit').toFixed(1)} ft</b></div><div><span>MC cable (drawn length)</span><b>${lenF('mc').toFixed(1)} ft</b></div><div><span>NM cable (drawn length)</span><b>${lenF('nm').toFixed(1)} ft</b></div></div>
  <p class="empty" style="font-size:12px">Lengths use the sheet scale. Add slack for vertical drops and terminations.</p><div class="acts"><button class="btn sm" data-act="copytake">Copy as list</button></div>`;{const R=rkAll();if(R.length)o+=`<h5>Run materials (fittings, straps, wire)</h5><div class="take">`+R.map(x=>`<div><span>${esc(x.n)}</span><b>${x.u==='ft'?rkFt(x.q):x.q}</b></div>`).join('')+`</div><div class="acts"><button class="btn sm" data-act="rkcopyall">Copy run materials</button></div>`;}return o}
 function renderPane(){if(!S.p)return;const p=document.getElementById('pane');
- p.innerHTML=S.tab==='sel'?selPane():S.tab==='sheet'?sheetPane():S.tab==='ev'?evPane():takePane()}
+ p.innerHTML=S.tab==='sel'?selPane():S.tab==='sheet'?sheetPane():S.tab==='ev'?(S.p.kind==='pv'?pvPane():evPane()):takePane()}
 function focusField(k){setTimeout(()=>{const el=document.querySelector(`#pane [data-k="${k}"]`);if(el){el.focus();el.select&&el.select()}},30)}
 const pane=document.getElementById('pane');let focusSnap=false;
 pane.addEventListener('change',e=>{if(!e.target.dataset.len)return;const it=byId([...S.sel][0]);if(!it)return;const ft=parseLen(e.target.value);if(!(ft>0)){toast("Type a length like 12'6\"");return}
  const dx=it.x2-it.x1,dy=it.y2-it.y1,L=Math.hypot(dx,dy)||1,n=ft*sc().ppf;snap();const ox=it.x2,oy=it.y2;it.x2=f2(it.x1+dx/L*n);it.y2=f2(it.y1+dy/L*n);
  S.p.items.forEach(w=>{if(w===it||(w.t!=='wall'&&w.t!=='line'))return;if(w.x1===ox&&w.y1===oy){w.x1=it.x2;w.y1=it.y2}if(w.x2===ox&&w.y2===oy){w.x2=it.x2;w.y2=it.y2}});commit()});
 
-pane.addEventListener('focusin',e=>{if(e.target.dataset.k&&!e.target.dataset.k.match(/^(sh|g|e)\./)){snap();focusSnap=true}});
+pane.addEventListener('focusin',e=>{if(e.target.dataset.k&&!e.target.dataset.k.match(/^(sh|g|e|pv)\./)){snap();focusSnap=true}});
 function setField(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type==='checkbox'?el.checked:el.value;if(el.dataset.num||['lfs','fs','sh.lsize','sh.tbsize','rad','r','sz','rot','cols','pic','sh.stampH','sh.snapIn'].includes(k))v=parseFloat(v)||0;
  if(k.startsWith('sh.')){S.p.sheet[k.slice(3)]=v;if(k==='sh.pname'&&!S.p.nameTouched){}render();queueSave();return}
+ if(k.startsWith('pv.')){pvSet(el,k);return}
  if(k.startsWith('g.')){SET[k.slice(2)]=v;saveSet();render();return}
  if(k.startsWith('e.')){S.p.ev[k.slice(2)]=el.type==='number'?(parseFloat(v)||0):v;if(k==='e.lmd'){queueSave();renderPane();return}const r=document.getElementById('evres');if(r)r.innerHTML=evRes(evCalc(S.p.ev));queueSave();return}
  if(!focusSnap){snap();focusSnap=true}
@@ -1081,9 +1086,10 @@ async function saveFile(filename,data){
 async function exportPDF(){
  if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF tools did not load. Check your connection and reload.');return}
  const btn=document.getElementById('bPdf');btn.disabled=true;btn.textContent='Building PDF…';
- try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';host.innerHTML=exportSVGString();document.body.appendChild(host);
+ try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';const pvPg=S.p.kind==='pv'?pvPages():null;host.innerHTML=pvPg?pvPg[0]:exportSVGString();document.body.appendChild(host);
   const P=paper(),el=host.querySelector('svg');const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:[P.w,P.h]});
   await doc.svg(el,{x:0,y:0,width:P.w,height:P.h});host.remove();
+  if(pvPg)for(const pg of pvPg.slice(1)){const h3=document.createElement('div');h3.style.cssText=host.style.cssText;h3.innerHTML=pg;document.body.appendChild(h3);doc.addPage([P.w,P.h],'landscape');await doc.svg(h3.querySelector('svg'),{x:0,y:0,width:P.w,height:P.h});h3.remove()}
   if(S.p.lc&&S.p.lc.on){const h2=document.createElement('div');h2.style.cssText=host.style.cssText;h2.innerHTML=loadSVGString();document.body.appendChild(h2);doc.addPage([P.w,P.h],'landscape');await doc.svg(h2.querySelector('svg'),{x:0,y:0,width:P.w,height:P.h});h2.remove()}
   await saveFile(fname('pdf'),doc.output('blob'))}
  catch(err){console.error(err);toast('PDF export failed. Try Export PNG from More ▾.')}
@@ -1094,13 +1100,13 @@ function exportPNG(){const svg=exportSVGString(),img=new Image(),url=URL.createO
 
 /* ============ projects modal ============ */
 function projectsModal(){const m=document.getElementById('modal'),loc=index(),cl=CLOUD.ok?CLOUD.list.slice().sort((a,b)=>b.updated-a.updated):[],only=CLOUD.ok?loc.filter(x=>!cl.some(c=>c.id===x.id)):loc;
- const row=(p,where)=>`<div class="pitem" data-id="${p.id}"><div class="nm"><b>${esc(p.name)}</b><small>${new Date(p.updated).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</small></div><span class="badge">${p.kind==='ev'?'EV permit':p.kind==='svc'?'Service plan':'Floor plan'}</span>
+ const row=(p,where)=>`<div class="pitem" data-id="${p.id}"><div class="nm"><b>${esc(p.name)}</b><small>${new Date(p.updated).toLocaleString('en-US',{dateStyle:'medium',timeStyle:'short'})}</small></div><span class="badge">${p.kind==='pv'?'Solar permit':p.kind==='ev'?'EV permit':p.kind==='svc'?'Service plan':'Floor plan'}</span>
   <button class="btn sm" data-x="open">Open</button>${where==='local'&&CLOUD.ok?'<button class="btn sm" data-x="up">Copy to account</button>':'<button class="btn sm" data-x="copy">Copy</button>'}<button class="btn sm danger" data-x="del">Delete</button></div>`;
  m.innerHTML=`<div class="dlg" role="dialog" aria-label="Projects"><header><h2>Projects</h2><button class="btn sm" data-x="close">Close</button></header>
  <div class="plist">${CLOUD.ok?`<div class="psec">In your account, on every device</div>${cl.map(p=>row(p,'cloud')).join('')||'<p class="empty">Nothing synced yet. Projects you create or edit now are saved here.</p>'}
   ${only.length?`<div class="psec" style="display:flex;justify-content:space-between;align-items:center">On this device only <button class="btn sm" data-x="upall">Copy all to account</button></div>${only.map(p=>row(p,'local')).join('')}`:''}`
   :`<p class="empty" style="font-size:12.5px">${CLOUD.state==='checking'?'Connecting to your account…':'Projects are saved on this device only right now.'}</p>${loc.map(p=>row(p,'local')).join('')||'<p class="empty">No projects yet.</p>'}`}</div>
- <footer><button class="btn pri" data-x="gen">Describe a project</button><button class="btn" data-x="newplan">New floor plan</button><button class="btn" data-x="newev">New EV permit</button><button class="btn" data-x="newsvc">New service plan</button><button class="btn" data-x="import">Open project file</button></footer></div>`;
+ <footer><button class="btn pri" data-x="gen">Describe a project</button><button class="btn" data-x="newplan">New floor plan</button><button class="btn" data-x="newev">New EV permit</button><button class="btn" data-x="newpv">New solar permit</button><button class="btn" data-x="newsvc">New service plan</button><button class="btn" data-x="import">Open project file</button></footer></div>`;
  m.hidden=false}
 document.getElementById('modal').addEventListener('click',e=>{const m=e.currentTarget;if(e.target===m)return;
  const b=e.target.closest('[data-x]');if(!b)return;const x=b.dataset.x,row=b.closest('.pitem'),id=row&&row.dataset.id;
@@ -1110,6 +1116,7 @@ document.getElementById('modal').addEventListener('click',e=>{const m=e.currentT
  if(x==='newplan'||x==='newev'){m.hidden=true;newProject(x==='newev'?'ev':'plan')}
  if(x==='import'){m.hidden=true;document.getElementById('fileJson').click()}
  if(x==='gen'){genModal()}
+ if(x==='newpv'){m.hidden=true;newProject('pv')}
  if(x==='newsvc'){m.hidden=true;newProject('svc')}
  if(x==='copy'){const p=LS.get('glp.p.'+id,null);if(p)delete p.cloud;if(p){const c=JSON.parse(JSON.stringify(p));c.id='p'+Date.now().toString(36);c.name=p.name+' (copy)';const cur=S.p;S.p=c;saveProject();S.p=cur;LS.set('glp.last',cur.id);projectsModal()}}
  if(x==='del'){if(b.dataset.armed){LS.del('glp.p.'+id);LS.set('glp.index',index().filter(p=>p.id!==id));if(CLOUD.list.some(c=>c.id===id))cloudDelete(id);if(S.p&&S.p.id===id){const n=index()[0]||CLOUD.list[0];if(n)openAny(n.id);else{newProject('plan')}}projectsModal()}
@@ -1465,8 +1472,8 @@ let pvMode='fit';
 function pvSize(){const b=document.getElementById('pvBody');b.querySelectorAll('svg').forEach(svg=>{
  const P=paper();if(pvMode==='fit'){const k=Math.min((b.clientWidth-48)/P.w,(b.clientHeight-48)/P.h);svg.style.width=Math.floor(P.w*k)+'px';svg.style.height=Math.floor(P.h*k)+'px'}
  else{svg.style.width=P.w/72+'in';svg.style.height=P.h/72+'in'}})}
-function openPreview(lcOnly){const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=(lcOnly&&!two?'':exportSVGString())+(two||lcOnly?loadSVGString():'');
- document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
+function openPreview(lcOnly){const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=(lcOnly&&!two?'':S.p.kind==='pv'?pvPages().join(''):exportSVGString())+(two||lcOnly?loadSVGString():'');
+ document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${S.p.kind==='pv'?(two?7:6)+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
 document.getElementById('bPrev').onclick=()=>openPreview();
 document.getElementById('pvPaper').onchange=e=>{S.p.sheet.paper=e.target.value;queueSave();openPreview(S.pvLc);if(e.target.value==='letter')toast('Letter prints the sheet at 65%. Scaled drawings get a bar scale; the smallest notes get small.')};
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').hidden=true;
