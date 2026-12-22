@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=37</script>
+<script>window.APP_VER=38</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=20"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=3"></script><script src="menu.js?v=3"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=21"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=3"></script><script src="menu.js?v=3"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -442,6 +442,8 @@ const RACE={emt:{n:'EMT',s:[['1/2"',.122],['3/4"',.213],['1"',.346],['1-1/4"',.5
  pvc:{n:'PVC Sch. 40',s:[['1/2"',.114],['3/4"',.203],['1"',.333],['1-1/4"',.581],['1-1/2"',.794],['2"',1.316],['2-1/2"',1.878]]}};
 RACE.emtmc=RACE.emt;
 const CAP={14:15,12:20,10:30};
+/* the ground that comes inside MC cable, by wire size (Southwire specs 60115 and 60135) */
+const MCG={14:'14',12:'12',10:'10',8:'10',6:'8',4:'8',3:'6',2:'6',1:'6'},mcGnd=(w,g)=>{const m=MCG[w];return m&&CM[m]>(CM[g]||FCM[g])?m:g};
 const nextStd=a=>STD.find(s=>s>=a)||a;
 function egc(b){return b<=15?'14':b<=20?'12':b<=60?'10':b<=100?'8':'6'}
 function evCalc(e){
@@ -452,7 +454,7 @@ function evCalc(e){
  const vdOf=g=>(+e.dist>0&&amps)?(2*12.9*amps*(+e.dist)/CM[g])/240*100:0,lim=e.vdMax==null||e.vdMax===''?3:+e.vdMax;
  if(lim>0){let up=false;while(vdOf(wire)>lim&&idx(wire)<AWG.length-1){wire=AWG[idx(wire)+1];up=true}if(up)why='vd'}
  const gBase=egc(brk);let g=gBase;if(wire!==minW){const req=CM[gBase]*CM[wire]/CM[minW];g=AWG.find(x=>CM[x]>=req-1)||wire;if(idx(g)>idx(wire))g=wire}
- const gUp=g!==gBase,gMin=g,og=e.gnd&&AWG.includes(String(e.gnd))?String(e.gnd):'';let gOwn=false;if(og&&idx(og)>idx(g)){g=og;gOwn=true}const gLow=!!og&&idx(og)<idx(gMin),n=e.neutral?3:2;let conduit='',fill=0;
+ const gUp=g!==gBase,gMin=g,og=e.gnd&&AWG.includes(String(e.gnd))?String(e.gnd):'';let gOwn=false;const mcOnly=e.method==='mc',gM=mcOnly||e.method==='emtmc'?mcGnd(wire,gMin):'',gMS=!!gM&&!!MCG[wire]&&CM[MCG[wire]]<CM[gMin];if(mcOnly)g=gM;else if(og&&idx(og)>idx(g)){g=og;gOwn=true}const gLow=!mcOnly&&!!og&&idx(og)<idx(gMin),n=e.neutral?3:2;let conduit='',fill=0;
  let condLow=false,fillPct=0,autoC='';
  if(raceway){fill=n*AREA[wire]+AREA[g];const L=RACE[e.method].s,r=L.find(([,a])=>a>=fill);autoC=r?r[0]:'larger';conduit=autoC;
   const oc=e.csize&&L.find(([t])=>t===e.csize);if(oc){if(oc[1]>=fill)conduit=oc[0];else condLow=true}
@@ -461,9 +463,9 @@ function evCalc(e){
  if(e.method==='nm')cond=`#${wire}/${e.neutral?3:2} NM-B copper cable with ground`;
  else if(e.method==='mc')cond=`#${wire}/${e.neutral?3:2} MC cable, copper, with insulated #${g} equipment ground`;
  else cond=`${conduit} ${RACE[e.method].n} conduit with (2) #${wire} THHN for L1 and L2${e.neutral?`, (1) #${wire} THHN neutral`:''} and (1) #${g} THHN for equipment ground`;
- if(e.method==='emtmc'){condE=cond;condM=`#${wire}/${e.neutral?3:2} MC cable, copper, with #${g} equipment ground`;cond=`${condE} outside, and ${condM} ${inW?'run in the '+inW:'inside'}`}
+ if(e.method==='emtmc'){condE=cond;condM=`#${wire}/${e.neutral?3:2} MC cable, copper, with #${gM} equipment ground`;cond=`${condE} outside, and ${condM} ${inW?'run in the '+inW:'inside'}`}
  else if(inW)cond+=`, run in the ${inW}`;
- return {condE,condM,inW,gOwn,gMin,gLow,condLow,fillPct,autoC,csize:e.csize||'',amps,need,brk,brkLow,ob,auto,wire,minW,why,wireLow,ow,g,gBase,gUp,lim,conduit,fill,vd,cond,tabName:e.method==='nm'?'60°C (NM-B)':e.method==='mc'?'75°C terminations (MC)':'75°C THHN'};}
+ return {condE,condM,inW,gM,gMS,gOwn,gMin,gLow,condLow,fillPct,autoC,csize:e.csize||'',amps,need,brk,brkLow,ob,auto,wire,minW,why,wireLow,ow,g,gBase,gUp,lim,conduit,fill,vd,cond,tabName:e.method==='nm'?'60°C (NM-B)':e.method==='mc'?'75°C terminations (MC)':'75°C THHN'};}
 /* where the charger circuit starts: the main panel, or a sub panel fed from it */
 /* feeder from the main panel to a new sub panel, sized from its breaker: copper, 75 degree terminations, ampacity not below the breaker, full size neutral */
 const FA={...A75,'3/0':200,'4/0':230},FAREA={...AREA,'3/0':.2679,'4/0':.3237},FCM={...CM,'3/0':167800,'4/0':211600},FAWG=[...AWG.slice(3),'3/0','4/0'];
@@ -474,6 +476,7 @@ function evFeed(e){if(e.fed!=='new')return null;const A=subAmps(e);if(!A)return 
  let w=min,low=false,up=false;const ow=String(e.subG||'');if(FAWG.includes(ow)){if(ix(ow)>=ix(min))w=ow;else low=true}
  const len=+e.subD||0,I=(+e.subLd||0)+(+e.amps||0),vd=g=>len&&I?2*12.9*I*len/FCM[g]/240*100:0,lim=e.vdMax==null||e.vdMax===''?3:+e.vdMax;if(lim>0&&!(ow&&!low))while(vd(w)>lim&&ix(w)<FAWG.length-1){w=FAWG[ix(w)+1];up=true}
  const g0=A<=60?'10':A<=100?'8':A<=200?'6':'4';let g=g0;if(w!==min){const q=FCM[g0]*FCM[w]/FCM[min];g=['10',...FAWG].find(x=>FCM[x]>=q-1)||w}
+ if(m==='mc')g=mcGnd(w,g);
  let conduit='',fill=0;if(m!=='mc'){const a=3*FAREA[w]+FAREA[g],R=RACE[m].s,wn=e.subC||fwPipe(e.subW),o=R.find(q=>q[0]===wn),p=o&&o[1]>=a?o:R.find(q=>q[1]>=a);if(!p)return {A,big:true};if(o&&o[1]<a)var small=o[0];conduit=p[0];fill=a/(p[1]/.4)*100}
  return {A,m,w,small,min,g,low,up,ow,len,vd:vd(w),conduit,fill,n:m==='mc'?'MC':RACE[m].n,cond:m==='mc'?`#${w}/3 MC cable, copper, with #${g} equipment ground`:`${conduit} ${RACE[m].n} conduit with (3) #${w} THHN copper for L1, L2 and neutral and (1) #${g} THHN for equipment ground`,
   list:m==='mc'?[`#${w}/3 MC COPPER`,`WITH #${g} GROUND`]:[`(3) #${w} THHN`,`(1) #${g} GROUND`,`${conduit} ${RACE[m].n.toUpperCase()}`]}}
@@ -495,7 +498,7 @@ function evTexts(p){const T={};
   `2. Branch circuit: dedicated ${c.brk}A 2-pole breaker, 240V. ${c.amps}A x 125% = ${c.need.toFixed(0)}A (CEC 625.41).`,
   `3. Conductors: ${c.cond}.`,
   ...(c.conduit?[`   Conduit fill ${c.fillPct.toFixed(0)}% of ${c.conduit} ${RACE[e.method].n}, 40% maximum (CEC Chapter 9, Table 1).`]:[]),
-  `4. Equipment ground sized per CEC 250.122${c.gUp?`, increased from #${c.gBase} in proportion to the larger conductors per CEC 250.122(B)`:''}${c.gOwn?`, #${c.g} used, larger than the #${c.gMin} minimum`:''}. Conductor ampacity per CEC 310.16, ${c.tabName}.`,
+  `4. Equipment ground sized per CEC 250.122${c.gUp?`, increased from #${c.gBase} in proportion to the larger conductors per CEC 250.122(B)`:''}${c.gOwn?`, #${c.g} used, larger than the #${c.gMin} minimum`:''}${c.gM&&c.gM!==c.gMin?`, #${c.gM} ground provided in the MC cable`:''}. Conductor ampacity per CEC 310.16, ${c.tabName}.`,
   `5. Voltage drop at ${e.dist} ft: ${c.vd.toFixed(2)}%${c.why==='vd'?` (conductors upsized from #${c.minW} to keep voltage drop at or below ${c.lim}%)`:c.why==='chosen'?` (conductors upsized from #${c.minW} code minimum)`:''}.`,
   `6. ${src.sub?src.txt:`Existing ${e.panel} to remain.`} All work to comply with manufacturer installation instructions.`,...(e.lmd?[`7. Load management: ${e.lmdName||'EV energy management system (EVEMS)'} installed per CEC 625.42 and Article 750, limiting EVSE load to ${c.amps}A.`]:[]),...(p.lc&&p.lc.on?[`${e.lmd?8:7}. Electrical load calculation: see sheet ${lcCalc(p).no}.`]:[])].join('\n');
  T['ev-mc']=c.condM+(c.inW?`\nrun in the ${c.inW}`:'');T['ev-cond']=(c.condE||c.cond).replace(', run in the ','\nrun in the ').replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)');
@@ -1037,7 +1040,7 @@ function evPane(){psLc();psFeedNote();const e=S.p.ev,c=evCalc(e);
  <div id="evstale">${psStaleRow()}</div><div class="res" id="evres">${evRes(c)}</div>
  <div class="acts">${psWriteBtn()}<button class="btn sm" data-act="evsyms">Add panel, EVSE, car</button><button class="btn sm" data-act="lc">Load calculation${S.p.lc&&S.p.lc.on?' (in the PDF)':''}</button><button class="btn sm" data-act="evcall">Add conduit callout</button>${e.lmd?'<button class="btn sm" data-act="evlmd">Add load management device</button>':''}</div>
  <p class="empty" style="font-size:12px">Breaker = output × 125%. Conductors per CEC 310.16 (75°C THHN and MC, 60°C NM-B), ground per 250.122, conduit fill per Chapter 9 at 40%. Check the result against the job before you submit.</p>${S.p.kind==='ev'?psEvInfo()+pvSpecPane():''}`}
-function evRes(c){return evSubWarn(S.p.ev,c)+(S.p.kind==='ev'&&evSrc(S.p.ev).sub?evSubSmall(S.p.ev):'')+psLenHint()+`<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}${c.gOwn?` (min. #${c.gMin})`:''}</b>${c.gLow?`<span class="warn">That ground is smaller than the #${c.gMin} minimum. Using #${c.gMin}.</span>`:''}${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
+function evRes(c){return evSubWarn(S.p.ev,c)+(S.p.kind==='ev'&&evSrc(S.p.ev).sub?evSubSmall(S.p.ev):'')+psLenHint()+`<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}${c.gOwn||(c.gM&&c.g!==c.gMin)?` (min. #${c.gMin})`:''}${c.condM?`, #${c.gM} in the MC`:''}</b>${c.gMS?`<span class="warn">#${c.wire} MC normally comes with a #${MCG[c.wire]} ground. This circuit needs #${c.gMin} because the wire was made larger (250.122(B)). Use conduit for this run or order MC with a bigger ground.</span>`:''}${c.gLow?`<span class="warn">That ground is smaller than the #${c.gMin} minimum. Using #${c.gMin}.</span>`:''}${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
 function takePane(){const counts={};S.p.items.filter(i=>i.t==='sym').forEach(i=>counts[i.k]=(counts[i.k]||0)+1);
  const legs=S.p.items.filter(i=>i.t==='wire'&&i.st!=='hr').length,hrs=S.p.items.filter(i=>i.t==='wire'&&i.st==='hr');
  const rl=r=>r.pts.reduce((b,q,k)=>k?b+Math.hypot(q.x-r.pts[k-1].x,q.y-r.pts[k-1].y):0,0),len=st=>(st==='conduit'?S.p.items.filter(i=>i.t==='line'&&i.st==='conduit').reduce((a,i)=>a+Math.hypot(i.x2-i.x1,i.y2-i.y1),0):0)+S.p.items.filter(i=>i.t==='run'&&(i.kind||'conduit')===st).reduce((a,r)=>a+rl(r),0)/1,lenF=st=>len(st)/sc().ppf;
