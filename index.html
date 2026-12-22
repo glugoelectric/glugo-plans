@@ -206,10 +206,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=10</script>
+<script>window.APP_VER=11</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=3"></script><script src="solar-sheets.js?v=5"></script>
+<script src="solar.js?v=4"></script><script src="solar-sheets.js?v=6"></script><script src="plan-set.js?v=1"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -344,7 +344,7 @@ function blankProject(kind,name){
   sheet:{title:kind==='pv'?'Site Map and PV Layout':kind==='ev'?'EV Charger Site Plan':'Electrical Floor Plan',no:kind==='pv'?'PV-2':kind==='ev'?'P 1.0':'E-1',scale:kind==='pv'?'e':kind==='ev'?'nts':'q',date:today(),
    pname:kind==='pv'?'Rooftop solar':kind==='ev'?'EV charger':'Electrical floor plan',addr:'',grid:true,snapIn:3,ortho:true,stampH:144,stampLabel:'',disclaimer:true},
   ev:{charger:'Tesla Wall Connector',amps:48,loc:'outside of the garage',outdoor:true,dist:5,panel:'200A main panel',method:'emt',neutral:false,mount:'wall'},items:[]};
- return p;}
+ if((kind==='ev'||kind==='plan')&&!/^Sample/.test(name))p.set=Object.assign(psDef(),{cov:1,one:kind==='ev'?1:0});return p;}
 function addTo(p,o){o.id='i'+(p.nid++);p.items.push(o);return o}
 function evTemplate(p){
  addTo(p,{t:'note',tag:'ev-scope',x:40,y:48,w:430,fs:10,title:'Scope of work:',body:''});
@@ -455,7 +455,7 @@ function writeEv(p,silent){
  const e=p.ev,c=evCalc(e),find=t=>p.items.find(i=>i.tag===t);
  const sc_=find('ev-scope');if(sc_)sc_.body=`Installation of ${e.charger} rated for ${c.amps} amps ${e.loc} from ${e.panel}, on a new ${c.brk}A 2-pole breaker. Approximately ${e.dist} feet to EVSE location.`;
  const sp=find('ev-specs');if(sp)sp.body=[
-  `1. EVSE: ${e.charger}, ${c.amps}A continuous output, ${e.mount==='wall'?'wall mounted':'pedestal mounted'}${e.outdoor?', listed for outdoor use':''}. EVSE shall be listed (CEC 625.5).`,
+  `1. EVSE: ${e.charger}, ${c.amps}A continuous output, ${e.mount==='wall'?'wall mounted':'pedestal mounted'}${e.outdoor?', listed for outdoor use':''}. EVSE shall be listed (CEC 625.6).`,
   `2. Branch circuit: dedicated ${c.brk}A 2-pole breaker, 240V. ${c.amps}A x 125% = ${c.need.toFixed(0)}A (CEC 625.41).`,
   `3. Conductors: ${c.cond}.`,
   ...(c.conduit?[`   Conduit fill ${c.fillPct.toFixed(0)}% of ${c.conduit} ${RACE[e.method].n}, 40% maximum (CEC Chapter 9, Table 1).`]:[]),
@@ -526,7 +526,7 @@ function itemSVG(it,ex){
    const a=dx>3?'start':dx<-3?'end':'middle',yo=dy>3?fs*.9:dy<-3?-1:fs*.35;return TX(txt,f2(X),f2(Y+yo),fs,a)};
   const rad=(D.k==='car'||D.k==='car2')?37:D.k==='panel'?17:12;
   const k=LSZ()*(+it.lfs||1);if(D.t)o+=lbl(D.t,rad,0,6*k);
-  if(it.lab)o+=lbl(it.lab,D.t?0:-rad,D.t?rad+1:0,7*k);
+  if(it.lab)o+=lbl(it.lab,D.t?0:-rad,D.t?rad+1:0,7*k);if(it.est==='1')o+=T_('(LOCATION ESTIMATED)',it.x,f2(it.y+(Math.abs(s)>.5?26:-9)*sz),6.5*k,1,'middle','#d00000');
   if(!ex)o+=`<circle cx="${it.x}" cy="${it.y}" r="${Math.max(11,rad)*sz}" fill="transparent"/>`;return o+'</g>'}
  case 'text':{const fs=it.fs||10,lines=String(it.s||'').split('\n');let o=`<g${id}><g transform="translate(${it.x} ${it.y}) rotate(${it.rot||0})">`;
   lines.forEach((l,i)=>{o+=TX(l,0,i*fs*1.2,fs,it.a||'middle',it.b)});
@@ -573,14 +573,14 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
  let o=`<g><rect x="${x}" y="${M}" width="${w}" height="${total}" fill="#fff" stroke="#000" stroke-width="1.2"/>`,y=M;
  if(stamp>0){if(!ex)o+=`<rect x="${x+6}" y="${M+6}" width="${w-12}" height="${stamp-12}" fill="none" stroke="#9fb0bd" stroke-width=".6" stroke-dasharray="4 3"/><text x="${xc}" y="${M+stamp/2-2}" font-size="7" fill="#8796a1" text-anchor="middle">SPACE RESERVED FOR</text><text x="${xc}" y="${M+stamp/2+8}" font-size="7" fill="#8796a1" text-anchor="middle">CITY APPROVAL STAMP</text>`;
   if(sh.stampLabel)o+=TX(sh.stampLabel,xc,M+14,7.5,'middle',1);if(!ex)Z(M,stamp,'stamp');y+=stamp;o+=hl(y)}
- o+=(pvIs()?T_('CONTRACTOR',xc,y+17,10,1,'middle',PVG):TX('CONTRACTOR',xc,y+17,10,'middle',1))+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
+ o+=(pvGr()?T_('CONTRACTOR',xc,y+17,10,1,'middle',PVG):TX('CONTRACTOR',xc,y+17,10,'middle',1))+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
  (S._cust?[SET.phone,SET.email]:[SET.addr1,SET.addr2,SET.phone,SET.email]).forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),i<2&&!S._cust?6.5:Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
  if(logoH>=40){o+=hl(y);if(logoSrc())o+=fitImg(logoSrc(),x+12,y+6,w-24,logoH-12);else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
  if(!ex&&logoH>=40)Z(y,logoH,'logo');y+=logoH;o+=hl(y);
  const lic=String(SET.license||'').split('\n');lic.forEach((t,i)=>o+=TX(t,xc,y+23-(lic.length-1)*6+i*12,Math.min(9.5*TBK(),11.5)));if(!ex)Z(y,SEC.lic,'license');y+=SEC.lic;o+=hl(y);
  o+=lab('PROJECT NAME',y+14);wrap(sh.pname,Math.round(30/TBK())).slice(0,2).forEach((t,i)=>o+=TX(t,xc,y+31+i*14,Math.min(11*TBK(),14),'middle',1));
  o+=lab('PROPERTY ADDRESS',y+66);wrap(sh.addr,Math.round(32/TBK())).slice(0,3).forEach((t,i)=>o+=TX(t,xc,y+81+i*Math.min(12.5*TBK(),14),Math.min(9.5*TBK(),12.5)));if(!sh.addr&&!ex)o+=`<text x="${xc}" y="${y+90}" font-size="7.5" fill="#9aa6af" text-anchor="middle">Tap to add address</text>`;if(!ex){Z(y,56,'pname');Z(y+56,SEC.proj-56,'addr')}y+=SEC.proj;o+=hl(y);
- o+=lab('SHEET TITLE',y+13);if(pvIs()){const t=String(sh.title||'').toUpperCase();o+=T_(t,xc,y+30,f2(Math.min(12,190/(pvW(t,1,1)||1))),1,'middle',PVG)}else o+=TX(wrap(sh.title,Math.round(30/TBK()))[0]||'',xc,y+30,Math.min(10.5*TBK(),13),'middle',1);o+=lab('DATE',y+47)+TX(sh.date,xc,y+59,Math.min(9*TBK(),11));if(!ex){Z(y,38,'title');Z(y+38,SEC.sheet-38,'date')}y+=SEC.sheet;o+=hl(y);
+ o+=lab('SHEET TITLE',y+13);if(pvGr()){const t=String(sh.title||'').toUpperCase();o+=T_(t,xc,y+30,f2(Math.min(12,190/(pvW(t,1,1)||1))),1,'middle',PVG)}else o+=TX(wrap(sh.title,Math.round(30/TBK()))[0]||'',xc,y+30,Math.min(10.5*TBK(),13),'middle',1);o+=lab('DATE',y+47)+TX(sh.date,xc,y+59,Math.min(9*TBK(),11));if(!ex){Z(y,38,'title');Z(y+38,SEC.sheet-38,'date')}y+=SEC.sheet;o+=hl(y);
  o+=lab('PREPARED BY',y+14)+TX(SET.prepared,xc,y+31,Math.min(10.5*TBK(),13),'middle',1);
  if(SET.sig)o+=fitImg(SET.sig,x+30,y+36,w-60,46);
  if(sh.sigLine!==false)o+=`<path d="M${x+22},${y+84}H${x+w-22}" stroke="#000" stroke-width=".6"/><text x="${xc}" y="${y+92}" font-size="5.5" fill="#444" text-anchor="middle" letter-spacing=".6">SIGNATURE</text>`;
@@ -638,7 +638,7 @@ function handlesSVG(){const u=upx(),r=6*u;let o='';
   if(it.t==='run'){const pt=it.pts;for(let i=1;i<pt.length;i++){const mx=(pt[i].x+pt[i-1].x)/2,my=(pt[i].y+pt[i-1].y)/2;o+=`<g data-h="m${i-1}" style="cursor:copy"><circle cx="${mx}" cy="${my}" r="${r*.8}" fill="#f2b705" stroke="#fff" stroke-width="${u}"/><path d="M${mx-r*.45},${my}H${mx+r*.45}M${mx},${my-r*.45}V${my+r*.45}" stroke="#1c1a12" stroke-width="${1.4*u}"/></g>`}
    pt.forEach((q,i)=>{o+=H_(q.x,q.y,'v'+i);if(S.actV===i)o+=`<circle cx="${q.x}" cy="${q.y}" r="${r*1.6}" fill="none" stroke="#c68f00" stroke-width="${1.4*u}"/>`})}
   if(it.t==='wire'){const g=wireGeo(it);o+=H_(g.M.x,g.M.y,'bend');if(!it.a.id)o+=H_(it.a.x,it.a.y,'a');if(!it.b.id)o+=H_(it.b.x,it.b.y,'b')}
-  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');
+  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');if(it.t==='pvroof'){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,w=(+it.w||30)*f/2,d=(+it.d||24)*f/2;[['e',w,0],['w',-w,0],['s',0,d],['n',0,-d]].forEach(([k,x,y])=>o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'rf-'+k))}
   if(it.t==='img'&&S.cropping!==it.id&&!it.lock){const b=visBox(it),B=(x,y,h)=>`<circle data-h="${h}" cx="${f2(x)}" cy="${f2(y)}" r="${r*1.15}" fill="#1f6fd1" stroke="#fff" stroke-width="${1.6*u}" style="cursor:nwse-resize"/>`;
    o+=B(b.x,b.y,'s-nw')+B(b.x+b.w,b.y,'s-ne')+B(b.x,b.y+b.h,'s-sw')+B(b.x+b.w,b.y+b.h,'s-se')}
   if(it.t==='note'||it.t==='legend')o+=H_(it.x+(it.w||(it.t==='legend'?(+it.cols>1?420:210):300)),it.y+6,'w');
@@ -834,7 +834,7 @@ cv.addEventListener('pointermove',e=>{
   if(!drag.moved&&(dx||dy)){snap();drag.moved=true}
   drag.orig.forEach((js,id)=>{const o=JSON.parse(js),i=S.p.items.findIndex(x=>x.id===id);if(i<0||o.lock)return;moveItem(o,dx,dy);S.p.items[i]=o});
   drag.links.forEach(L=>{const o=byId(L.id);if(!o)return;o['x'+L.e]=f2(L.ox+(L.ax==='v'?0:dx));o['y'+L.e]=f2(L.oy+(L.ax==='h'?0:dy))});
-  scheduleRender();return}
+  psFollow(drag,dx,dy);scheduleRender();return}
  if(drag&&drag.k==='handle'){const it=byId(drag.id);if(!it)return;const Ps=snapP(P);
   drag.moved=true;const tol=9*upx(),align=(Q,refs)=>{if(e.shiftKey)return Q;let x=Q.x,y=Q.y,bx=tol,by=tol;refs.forEach(r=>{if(!r)return;const ddx=Math.abs(r.x-Q.x),ddy=Math.abs(r.y-Q.y);if(ddx<bx){bx=ddx;x=r.x}if(ddy<by){by=ddy;y=r.y}});return {x,y}};
   if(drag.h[0]==='v'&&it.pts){const i=+drag.h.slice(1);it.pts[i]=align(Ps,[it.pts[i-1],it.pts[i+1]]);S.actV=i;scheduleRender();return}
@@ -843,6 +843,7 @@ cv.addEventListener('pointermove',e=>{
   else if(drag.h==='a'||drag.h==='b'){const sy=nearestSym(P);it[drag.h]=sy?{id:sy.id}:{x:Ps.x,y:Ps.y}}
   else if(drag.h==='tip'){it.ax=P.x;it.ay=P.y}
   else if(drag.h==='eql'){it.lx=P.x;it.ly=P.y}
+  else if(drag.h.startsWith('rf-')){if(!drag.o)drag.o={x:it.x,y:it.y,w:+it.w||30,d:+it.d||24};const o=drag.o,f=sc().ppf,t=(+it.r||0)*Math.PI/180,k=drag.h[3],sg=k==='e'||k==='s'?1:-1,hz=k==='e'||k==='w',lx=(P.x-o.x)*Math.cos(t)+(P.y-o.y)*Math.sin(t),ly=-(P.x-o.x)*Math.sin(t)+(P.y-o.y)*Math.cos(t),L0=hz?o.w:o.d,L=Math.max(4,Math.round((sg*(hz?lx:ly)/f+L0/2)*2)/2),sh=sg*(L-L0)/2*f;it[hz?'w':'d']=L;it.x=f2(o.x+(hz?sh*Math.cos(t):-sh*Math.sin(t)));it.y=f2(o.y+(hz?sh*Math.sin(t):sh*Math.cos(t)))}
   else if(drag.h.startsWith('s-')&&it.t==='img'){if(!drag.o){const b=visBox(it),k=drag.h.slice(2);drag.o={x:it.x,y:it.y,w:it.w,h:it.h,b,ax:k.includes('w')?b.x+b.w:b.x,ay:k.includes('n')?b.y+b.h:b.y,sx:k.includes('w')?-1:1,sy:k.includes('n')?-1:1}}
    const o=drag.o,dw=o.b.w,dh=o.b.h,vx=(P.x-o.ax)*o.sx,vy=(P.y-o.ay)*o.sy,k=Math.max(.05,(vx*dw+vy*dh)/(dw*dw+dh*dh)),cx=o.x+o.w/2,cy=o.y+o.h/2,ncx=o.ax+(cx-o.ax)*k,ncy=o.ay+(cy-o.ay)*k;
    it.w=f2(o.w*k);it.h=f2(o.h*k);it.x=f2(ncx-it.w/2);it.y=f2(ncy-it.h/2)}
@@ -931,7 +932,7 @@ function selPane(){
  if(items.length>1){const syms=items.filter(i=>i.t==='sym');return `<h3>${items.length} items selected</h3>${syms.length===items.length?swapHTML(syms[0].k,syms.length):''}${syms.length?F.text('Label all symbols (circuit)','lab','')+F.sel('Label text size, all','lfs',syms[0].lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']]):''}${F.acts([['rotL','Rotate −90°'],['rotR','Rotate +90°']])}${items.some(i=>i.t==='line')?F.acts([['towall','Turn lines into walls'],...(items.filter(i=>i.t==='line').length>1?[['joinrun','Join into one conduit run']]:[])]):''}${items.some(i=>i.t==='wall')?F.acts([['toline','Turn walls into lines']]):''}${del}`}
  const it=items[0];let o=`<h3>${it.t==='sym'?esc(SYM[it.k]?.n||'Symbol'):it.t==='run'?rk(it).n:NAMES[it.t]}</h3>`;
  switch(it.t){
- case 'sym':o+=swapHTML(it.k)+F.text('Label (circuit #, height, note)','lab',it.lab,'e.g. A-12 or 48" AFF')+F.sel('Label text size','lfs',it.lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']])+`<div class="row">${F.num('Rotation°','r',it.r||0,15)}${F.sel('Size','sz',it.sz||1,[[.8,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-large']])}</div>`+F.acts([['rotL','↺ 90°'],['rotR','↻ 90°']])+`<p class="empty" style="font-size:12px">Labels stay upright. Rotating moves the label to the other side.</p>`;break;
+ case 'sym':o+=swapHTML(it.k)+F.text('Label (circuit #, height, note)','lab',it.lab,'e.g. A-12 or 48" AFF')+F.sel('Label text size','lfs',it.lfs||1,[[.85,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-Large']])+`<div class="row">${F.num('Rotation°','r',it.r||0,15)}${F.sel('Size','sz',it.sz||1,[[.8,'Small'],[1,'Normal'],[1.3,'Large'],[1.6,'X-large']])}</div>`+(it.k==='panel'||it.k==='evse'?F.sel('Location','est',it.est||'0',PS_EST):'')+F.acts([['rotL','↺ 90°'],['rotR','↻ 90°']])+`<p class="empty" style="font-size:12px">Labels stay upright. Rotating moves the label to the other side.</p>`;break;
  case 'wire':o+=F.sel('Type','st',it.st,[['leg','Switch leg (dashed arc)'],['hr','Home run (arrow to panel)']])+F.num('Bend (drag the yellow handle)','bend',it.bend,2)+F.text('Label','lab',it.lab,it.st==='hr'?'Circuit, e.g. A-12':'e.g. 14/3')+(it.st==='hr'?F.num('Conductor ticks','ticks',it.ticks||0,1,0):'')+F.acts([['flip','Flip arc'],['straight','Straighten']]);break;
  case 'wall':o+=`<div class="row">${lenField(it)}${F.num('Thickness (pt)','w',it.w||5,.5,1)}</div>`+F.acts([['toline','Turn into line']]);break;
  case 'line':o+=F.sel('Style','st',it.st||'solid',[['solid','Solid'],['dash','Dashed'],['conduit','Conduit (gray)']])+F.num('Weight (pt)','w',it.w||1.2,.2,.2)+F.text('Label along line','lab',it.lab)+lenField(it)+F.acts([['towall','Turn into wall'],['torun','Make bendable conduit run']]);break;
@@ -960,7 +961,7 @@ function sheetPane(){const sh=S.p.sheet,img=(src,h)=>`<img src="${src}" alt="" s
  return `<p class="empty" style="font-size:12px">Tip: tap any box in the title block on the drawing to jump to its field here.</p>
  <h5>Title block, this sheet</h5>${F.text('Project name','sh.pname',sh.pname,'e.g. EV charger')}${F.area('Property address','sh.addr',sh.addr,3)}
  <div class="row">${F.text('Sheet title','sh.title',sh.title)}${F.text('Sheet no.','sh.no',sh.no)}</div><div class="row">${F.text('Date','sh.date',sh.date)}${F.sel('Scale','sh.scale',sh.scale,SCALES.map(s=>[s.id,s.n]))}</div><div class="row">${F.sel('Labels, legend, dimensions','sh.lsize',sh.lsize||1,[[.85,'Small'],[1,'Normal'],[1.2,'Large'],[1.4,'X-Large']])}${F.sel('Title block text','sh.tbsize',sh.tbsize||1,[[.9,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'X-Large']])}</div>${F.sel('PDF paper size','sh.paper',sh.paper||'tabloid',[['tabloid','11 x 17 (Tabloid)'],['letter','8.5 x 11 (Letter), reduced 65%']])}
- <h5 id="tbLogo">Logo</h5>${logoSrc()?img(logoSrc(),70):''}<div class="acts"><button class="btn sm" data-act="logo">${logoSrc()?'Replace logo':'Add logo (photo or image file)'}</button>${logoSrc()?'<button class="btn sm danger" data-act="nologo">Remove</button>':''}</div>
+ ${psPane()}<h5 id="tbLogo">Logo</h5>${logoSrc()?img(logoSrc(),70):''}<div class="acts"><button class="btn sm" data-act="logo">${logoSrc()?'Replace logo':'Add logo (photo or image file)'}</button>${logoSrc()?'<button class="btn sm danger" data-act="nologo">Remove</button>':''}</div>
  <h5 id="tbSig">Signature</h5>${SET.sig?img(SET.sig,56):''}<div class="acts"><button class="btn sm pri" data-act="signpad">Sign with finger or Pencil</button><button class="btn sm" data-act="sig">Upload signature photo</button>${SET.sig?'<button class="btn sm danger" data-act="nosig">Remove</button>':''}</div>
  ${F.chk('Print a signature line (for wet signing)','sh.sigLine',sh.sigLine!==false)}
  <h5>Contractor (all sheets)</h5>${F.text('Company','g.company',SET.company)}${F.text('Address line 1','g.addr1',SET.addr1)}${F.text('Address line 2','g.addr2',SET.addr2)}<div class="row">${F.text('Phone','g.phone',SET.phone)}${F.text('Email','g.email',SET.email)}</div>
@@ -996,10 +997,11 @@ pane.addEventListener('change',e=>{if(!e.target.dataset.len)return;const it=byId
  const dx=it.x2-it.x1,dy=it.y2-it.y1,L=Math.hypot(dx,dy)||1,n=ft*sc().ppf;snap();const ox=it.x2,oy=it.y2;it.x2=f2(it.x1+dx/L*n);it.y2=f2(it.y1+dy/L*n);
  S.p.items.forEach(w=>{if(w===it||(w.t!=='wall'&&w.t!=='line'))return;if(w.x1===ox&&w.y1===oy){w.x1=it.x2;w.y1=it.y2}if(w.x2===ox&&w.y2===oy){w.x2=it.x2;w.y2=it.y2}});commit()});
 
-pane.addEventListener('focusin',e=>{if(e.target.dataset.k&&!e.target.dataset.k.match(/^(sh|g|e|pv)\./)){snap();focusSnap=true}});
+pane.addEventListener('focusin',e=>{if(e.target.dataset.k&&!e.target.dataset.k.match(/^(sh|g|e|pv|st)\./)){snap();focusSnap=true}});
 function setField(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type==='checkbox'?el.checked:el.value;if(el.dataset.num||['lfs','fs','sh.lsize','sh.tbsize','rad','r','sz','rot','cols','pic','sh.stampH','sh.snapIn'].includes(k))v=parseFloat(v)||0;
  if(k.startsWith('sh.')){S.p.sheet[k.slice(3)]=v;if(k==='sh.pname'&&!S.p.nameTouched){}render();queueSave();return}
  if(k.startsWith('pv.')){pvSet(el,k);return}
+ if(k.startsWith('st.')){psSet(el,k,v);return}
  if(k.startsWith('g.')){SET[k.slice(2)]=v;saveSet();render();return}
  if(k.startsWith('e.')){S.p.ev[k.slice(2)]=el.type==='number'?(parseFloat(v)||0):v;if(k==='e.lmd'){queueSave();renderPane();return}const r=document.getElementById('evres');if(r)r.innerHTML=evRes(evCalc(S.p.ev));queueSave();return}
  if(!focusSnap){snap();focusSnap=true}
@@ -1104,7 +1106,7 @@ function pdfModal(){const m=document.getElementById('modal'),pv=S.p.kind==='pv',
 async function exportPDF(cust){cust=cust===true;
  if(!window.jspdf||!window.jspdf.jsPDF){toast('PDF tools did not load. Check your connection and reload.');return}
  const btn=document.getElementById('bPdf');btn.disabled=true;btn.textContent='Building PDF…';
- try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';if(pvIs())await pvReady();const pvPg=S.p.kind==='pv'?asCopy(cust,pvPages):null;host.innerHTML=pvPg?pvPg[0]:asCopy(cust,exportSVGString);document.body.appendChild(host);
+ try{const host=document.createElement('div');host.style.cssText='position:fixed;left:-9999px;top:0;width:1224px;height:792px';await pvReady();const pvPg=asCopy(cust,setPages);host.innerHTML=pvPg?pvPg[0]:asCopy(cust,exportSVGString);document.body.appendChild(host);
   const P=paper(),el=host.querySelector('svg');const doc=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:[P.w,P.h]});
   await doc.svg(el,{x:0,y:0,width:P.w,height:P.h});host.remove();
   if(pvPg)for(const pg of pvPg.slice(1)){const h3=document.createElement('div');h3.style.cssText=host.style.cssText;h3.innerHTML=pg;document.body.appendChild(h3);doc.addPage([P.w,P.h],'landscape');await doc.svg(h3.querySelector('svg'),{x:0,y:0,width:P.w,height:P.h});h3.remove()}
@@ -1131,10 +1133,10 @@ document.getElementById('modal').addEventListener('click',e=>{const m=e.currentT
  if(x==='close')m.hidden=true;
  if(x==='open'){m.hidden=true;openAny(id)}
  if(x==='up'||x==='upall'){const ids=x==='up'?[id]:index().filter(p=>!CLOUD.list.some(c=>c.id===p.id)).map(p=>p.id);ids.forEach(i=>CLOUD.q.set(i,i));cloudFlush().then(()=>{toast(ids.length>1?`Copied ${ids.length} projects to your account`:'Copied to your account');projectsModal()});b.textContent='Copying…';b.disabled=true}
- if(x==='newplan'||x==='newev'){m.hidden=true;newProject(x==='newev'?'ev':'plan')}
+ if(x==='newplan'||x==='newev'){m.hidden=true;newProject(x==='newev'?'ev':'plan');psStart()}
  if(x==='import'){m.hidden=true;document.getElementById('fileJson').click()}
  if(x==='gen'){genModal()}
- if(x==='newpv'){m.hidden=true;newProject('pv')}
+ if(x==='newpv'){m.hidden=true;newProject('pv');psStart()}
  if(x==='newsvc'){m.hidden=true;newProject('svc')}
  if(x==='copy'){const p=LS.get('glp.p.'+id,null);if(p)delete p.cloud;if(p){const c=JSON.parse(JSON.stringify(p));c.id='p'+Date.now().toString(36);c.name=p.name+' (copy)';const cur=S.p;S.p=c;saveProject();S.p=cur;LS.set('glp.last',cur.id);projectsModal()}}
  if(x==='del'){if(b.dataset.armed){LS.del('glp.p.'+id);LS.set('glp.index',index().filter(p=>p.id!==id));if(CLOUD.list.some(c=>c.id===id))cloudDelete(id);if(S.p&&S.p.id===id){const n=index()[0]||CLOUD.list[0];if(n)openAny(n.id);else{newProject('plan')}}projectsModal()}
@@ -1305,7 +1307,7 @@ function parseEv(t){const orig=' '+String(t||'')+' ';t=orig.toLowerCase();const 
 function generateEvSite(o){const name=`EV charger${o.addr?' - '+String(o.addr).split('\n')[0]:''}`,p=blankProject('ev',name);
  const locTxt={inside:'inside the garage',outside:'outside of the garage',pedestal:'on a pedestal in the driveway'}[o.loc]||'outside of the garage';
  Object.assign(p.ev,{lmd:!!o.lmd,lmdName:o.lmd?(o.lmdName||'EV energy management system (EVEMS)'):'',csize:o.csize||'',brk:+o.brk||0,wire:o.wire||'',vdMax:o.vdMax??3,charger:o.charger||'Tesla Wall Connector',amps:+o.amps||48,dist:+o.dist||5,loc:locTxt,outdoor:o.loc!=='inside',panel:`${o.panelA||200}A main panel`,method:o.method||'emt',neutral:!!o.neutral,mount:o.loc==='pedestal'?'pedestal':'wall'});
- p.sheet.addr=o.addr||'';p.sheet.pname='EV charger';evTemplate(p);
+ p.sheet.addr=o.addr||'';p.sheet.pname='EV charger';evTemplate(p);if(p.set&&o.addr){const q=psParse(o.addr);if(q.city){p.set.jur='City of '+q.city;p.set.util=psUtil(q.city)}}
  const W_=(x1,y1,x2,y2,w=5)=>addTo(p,{t:'wall',x1,y1,x2,y2,w}),L=(x1,y1,x2,y2,st='solid',w=1,lab='')=>addTo(p,{t:'line',x1,y1,x2,y2,st,w,lab}),T=(s,x,y,fs=10,b=1,extra={})=>addTo(p,Object.assign({t:'text',x,y,s,fs,b},extra));
  const cars=o.garage==null?2:+o.garage;
  if(cars>0){W_(280,170,600,170);W_(600,170,600,250);W_(600,250,780,250);W_(780,250,780,300);W_(780,470,780,520);W_(780,520,600,520);W_(600,520,600,430);W_(600,430,280,430);W_(280,430,280,170);W_(600,250,600,430,3.5);
@@ -1315,7 +1317,7 @@ function generateEvSite(o){const name=`EV charger${o.addr?' - '+String(o.addr).s
  L(900,130,900,580,'solid',1);L(965,130,965,580,'solid',1);T('STREET',933,360,13,1,{rot:-90});
  addTo(p,{t:'sym',k:'north',x:933,y:85,r:0,sz:1,lab:''});
  const inside=o.loc==='inside'&&cars>0,ped=o.loc==='pedestal',pIn=!!o.panelIn&&cars>0;
- const px=650,py=pIn?512:528;addTo(p,{t:'sym',k:'panel',x:px,y:py,r:0,sz:1,lab:''});
+ const px=650,py=pIn?512:528;addTo(p,{t:'sym',k:'panel',x:px,y:py,r:0,sz:1,lab:'',est:'1'});
  let ex,ey,er;if(inside){ex=748;ey=510;er=180}else if(ped){ex=850;ey=492;er=0}else{ex=789;ey=492;er=-90}
  addTo(p,{t:'sym',k:'evse',x:ex,y:ey,r:er,sz:1,lab:''});
  const cy=inside?py:(pIn?535:py),cEnd=inside?ey+8:ey+12;
@@ -1490,8 +1492,8 @@ let pvMode='fit';
 function pvSize(){const b=document.getElementById('pvBody');b.querySelectorAll('svg').forEach(svg=>{
  const P=paper();if(pvMode==='fit'){const k=Math.min((b.clientWidth-48)/P.w,(b.clientHeight-48)/P.h);svg.style.width=Math.floor(P.w*k)+'px';svg.style.height=Math.floor(P.h*k)+'px'}
  else{svg.style.width=P.w/72+'in';svg.style.height=P.h/72+'in'}})}
-async function openPreview(lcOnly){if(pvIs())await pvReady();const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=asCopy(S.copy,()=>(lcOnly&&!two?'':S.p.kind==='pv'?pvPages().join(''):exportSVGString())+(two||lcOnly?loadSVGString():''));document.getElementById('pvCopy').value=S.copy?'cust':'city';
- document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${S.p.kind==='pv'?(asCopy(S.copy,pvSheets).length+(two?1:0))+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
+async function openPreview(lcOnly){await pvReady();const pv=document.getElementById('pv'),two=S.p.lc&&S.p.lc.on;document.getElementById('pvBody').innerHTML=asCopy(S.copy,()=>(lcOnly&&!two?'':(setPages()||[exportSVGString()]).join(''))+(two||lcOnly?loadSVGString():''));document.getElementById('pvCopy').value=S.copy?'cust':'city';
+ document.getElementById('pvBody').style.gap='24px';document.getElementById('pvPaper').value=S.p.sheet.paper||'tabloid';S.pvLc=lcOnly;document.getElementById('pvInfo').textContent=`· ${paper().n} landscape · ${setPages()?(asCopy(S.copy,setPages).length+(two?1:0))+' pages':two?'2 pages':sc().n} · exactly what goes in the PDF${lcOnly&&!two?' (load calc not added to PDF yet)':''}`;pv.hidden=false;pvMode='fit';requestAnimationFrame(pvSize)}
 document.getElementById('bPrev').onclick=()=>{S.copy=false;openPreview()};document.getElementById('pvCopy').onchange=e=>{S.copy=e.target.value==='cust';openPreview(S.pvLc)};
 document.getElementById('pvPaper').onchange=e=>{S.p.sheet.paper=e.target.value;queueSave();openPreview(S.pvLc);if(e.target.value==='letter')toast('Letter prints the sheet at 65%. Scaled drawings get a bar scale; the smallest notes get small.')};
 document.getElementById('pvClose').onclick=()=>document.getElementById('pv').hidden=true;
@@ -1589,7 +1591,7 @@ document.getElementById('bMore').onclick=e=>{e.stopPropagation();menu.hidden=!me
 document.addEventListener('click',e=>{if(!menu.hidden&&!e.target.closest('#menu'))menu.hidden=true});
 menu.onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;menu.hidden=true;const m=b.dataset.m;
  if(m==='png')exportPNG();if(m==='svg')saveFile(fname('svg'),new Blob([exportSVGString()],{type:'image/svg+xml'}));
- if(m==='json')saveFile(fname('json').replace(/ - [^-]*\.json$/,'.json'),new Blob([JSON.stringify(pvIs()?await pvPacked():S.p)],{type:'application/json'}));
+ if(m==='json')saveFile(fname('json').replace(/ - [^-]*\.json$/,'.json'),new Blob([JSON.stringify(pvRefs().length?await pvPacked():S.p)],{type:'application/json'}));
  if(m==='import')document.getElementById('fileJson').click();if(m==='bg')addBackground();if(m==='paste')pasteModal();if(m==='lc')lcModal();if(m==='pic')addPicture()};
 document.getElementById('bPal').onclick=()=>{document.getElementById('palette').classList.toggle('open');document.getElementById('inspector').classList.remove('open')};
 document.getElementById('bIns').onclick=()=>{document.getElementById('inspector').classList.toggle('open');document.getElementById('palette').classList.remove('open')};
