@@ -205,6 +205,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
+<script src="logo.js?v=1"></script>
 <script src="solar.js?v=2"></script>
 <script>
 "use strict";
@@ -554,6 +555,7 @@ function legendSVG(it,ex){
  if(!rows.length)o+=TX('Symbols you place appear here',x+w/2,y+36,7);
  return o+'</g>'}
 // logo and signature at their true proportions (the PDF maker stretches a picture to fill its box)
+const logoSrc=()=>SET.logo||(SET.noLogo?"":GL_LOGO);
 const IMG_AR=new Map();
 function fitImg(src,x,y,w,h){const ar=IMG_AR.get(src);if(ar){const k=Math.min(w/ar,h),iw=k*ar;x+=(w-iw)/2;y+=(h-k)/2;w=iw;h=k}
  else if(ar===undefined){IMG_AR.set(src,0);const im=new Image();im.onload=()=>{IMG_AR.set(src,im.naturalWidth/im.naturalHeight||1);if(S.p)render()};im.src=src}
@@ -568,7 +570,7 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
   if(sh.stampLabel)o+=TX(sh.stampLabel,xc,M+14,7.5,'middle',1);if(!ex)Z(M,stamp,'stamp');y+=stamp;o+=hl(y)}
  o+=TX('CONTRACTOR',xc,y+17,10,'middle',1)+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
  [SET.addr1,SET.addr2,SET.phone,SET.email].forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
- if(logoH>=40){o+=hl(y);if(SET.logo)o+=fitImg(SET.logo,x+12,y+6,w-24,logoH-12);else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
+ if(logoH>=40){o+=hl(y);if(logoSrc())o+=fitImg(logoSrc(),x+12,y+6,w-24,logoH-12);else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
  if(!ex&&logoH>=40)Z(y,logoH,'logo');y+=logoH;o+=hl(y);
  const lic=String(SET.license||'').split('\n');lic.forEach((t,i)=>o+=TX(t,xc,y+23-(lic.length-1)*6+i*12,Math.min(9.5*TBK(),11.5)));if(!ex)Z(y,SEC.lic,'license');y+=SEC.lic;o+=hl(y);
  o+=lab('PROJECT NAME',y+14);wrap(sh.pname,Math.round(30/TBK())).slice(0,2).forEach((t,i)=>o+=TX(t,xc,y+31+i*14,Math.min(11*TBK(),14),'middle',1));
@@ -948,11 +950,11 @@ function swapHTML(k,n=1){const D=SYM[k];if(!D)return '';const same=SYMS.filter(s
  <label class="fld"><span>Or any other symbol</span><select data-swapsel="1"><option value="">Choose…</option>${CATS.filter(c=>c!==D.c).map(c=>`<optgroup label="${esc(c)}">${SYMS.filter(s=>s.c===c&&!s.pic&&!s.tool).map(s=>`<option value="${s.k}">${esc(s.n)}</option>`).join('')}</optgroup>`).join('')}</select></label>`}
 function swapTo(k){if(!SYM[k])return;snap();let n=0;S.sel.forEach(id=>{const o=byId(id);if(o&&o.t==='sym'){o.k=k;n++}});commit();toast(n>1?`Changed ${n} to ${SYM[k].n}`:`Changed to ${SYM[k].n}`)}
 function lenField(it){return `<label class="fld"><span>Length (type 12'6&quot;)</span><input data-len="1" value="${esc(ftIn(Math.hypot(it.x2-it.x1,it.y2-it.y1)))}" autocomplete="off"></label>`}
-function sheetPane(){const sh=S.p.sheet,img=(src,h)=>`<img src="${src}" alt="" style="max-height:${h}px;max-width:100%;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px;display:block">`;
+function sheetPane(){const sh=S.p.sheet,img=(src,h)=>`<img src="${src}" alt="" style="max-height:${h}px;max-width:100%;object-fit:contain;justify-self:start;align-self:flex-start;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px;display:block">`;
  return `<p class="empty" style="font-size:12px">Tip: tap any box in the title block on the drawing to jump to its field here.</p>
  <h5>Title block, this sheet</h5>${F.text('Project name','sh.pname',sh.pname,'e.g. EV charger')}${F.area('Property address','sh.addr',sh.addr,3)}
  <div class="row">${F.text('Sheet title','sh.title',sh.title)}${F.text('Sheet no.','sh.no',sh.no)}</div><div class="row">${F.text('Date','sh.date',sh.date)}${F.sel('Scale','sh.scale',sh.scale,SCALES.map(s=>[s.id,s.n]))}</div><div class="row">${F.sel('Labels, legend, dimensions','sh.lsize',sh.lsize||1,[[.85,'Small'],[1,'Normal'],[1.2,'Large'],[1.4,'X-Large']])}${F.sel('Title block text','sh.tbsize',sh.tbsize||1,[[.9,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'X-Large']])}</div>${F.sel('PDF paper size','sh.paper',sh.paper||'tabloid',[['tabloid','11 x 17 (Tabloid)'],['letter','8.5 x 11 (Letter), reduced 65%']])}
- <h5 id="tbLogo">Logo</h5>${SET.logo?img(SET.logo,70):''}<div class="acts"><button class="btn sm" data-act="logo">${SET.logo?'Replace logo':'Add logo (photo or image file)'}</button>${SET.logo?'<button class="btn sm danger" data-act="nologo">Remove</button>':''}</div>
+ <h5 id="tbLogo">Logo</h5>${logoSrc()?img(logoSrc(),70):''}<div class="acts"><button class="btn sm" data-act="logo">${logoSrc()?'Replace logo':'Add logo (photo or image file)'}</button>${logoSrc()?'<button class="btn sm danger" data-act="nologo">Remove</button>':''}</div>
  <h5 id="tbSig">Signature</h5>${SET.sig?img(SET.sig,56):''}<div class="acts"><button class="btn sm pri" data-act="signpad">Sign with finger or Pencil</button><button class="btn sm" data-act="sig">Upload signature photo</button>${SET.sig?'<button class="btn sm danger" data-act="nosig">Remove</button>':''}</div>
  ${F.chk('Print a signature line (for wet signing)','sh.sigLine',sh.sigLine!==false)}
  <h5>Contractor (all sheets)</h5>${F.text('Company','g.company',SET.company)}${F.text('Address line 1','g.addr1',SET.addr1)}${F.text('Address line 2','g.addr2',SET.addr2)}<div class="row">${F.text('Phone','g.phone',SET.phone)}${F.text('Email','g.email',SET.email)}</div>
@@ -1027,10 +1029,10 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
   snap();const lab=(ls.find(l=>l.lab)||{}).lab||'';const ids=new Set(ls.map(l=>l.id));S.p.items=S.p.items.filter(i=>!ids.has(i.id));const r=addTo(S.p,{t:'run',pts:path,w:2.2,lab});S.sel=new Set([r.id]);commit();toast('Joined into one conduit run');break}
  case 'towall':case 'toline':{snap();let n=0;S.sel.forEach(id=>{const o=byId(id);if(!o)return;if(a==='towall'&&o.t==='line'){o.t='wall';o.w=5;delete o.st;delete o.lab;n++}else if(a==='toline'&&o.t==='wall'){o.t='line';o.st='solid';o.w=1.4;o.lab='';n++}});commit();toast(n+(a==='towall'?' changed to walls':' changed to lines'));break}
  case 'flipd':snap();it.f=it.f?0:1;commit();break;
- case 'logo':pickImage(src=>{SET.logo=src;saveSet();render();renderPane()},600,true);break;
+ case 'logo':pickImage(src=>{SET.logo=src;SET.noLogo=false;saveSet();render();renderPane()},600,true);break;
  case 'sig':pickImage(src=>{SET.sig=src;saveSet();render();renderPane()},600,true);break;
  case 'signpad':signPad();break;
- case 'nologo':SET.logo='';saveSet();render();renderPane();break;case 'nosig':SET.sig='';saveSet();render();renderPane();break;
+ case 'nologo':SET.logo='';SET.noLogo=true;saveSet();render();renderPane();break;case 'nosig':SET.sig='';saveSet();render();renderPane();break;
  case 'evwrite':snap();ensureEvBlocks();writeEv(S.p);commit();break;
  case 'evsyms':{snap();const cx=(M+DX2)/2,cy=H/2,has=k=>S.p.items.some(i=>i.t==='sym'&&i.k===k);const add=[];
   if(!has('panel'))add.push(addTo(S.p,{t:'sym',k:'panel',x:cx-60,y:cy,r:0,sz:1,lab:''}));if(!has('evse'))add.push(addTo(S.p,{t:'sym',k:'evse',x:cx+20,y:cy,r:0,sz:1,lab:''}));if(!has('car')&&!has('car2')&&!S.p.items.some(i=>i.src==='builtin:car'))add.push(addCarPic(cx+20,cy+80,90));
