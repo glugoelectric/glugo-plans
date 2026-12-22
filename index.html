@@ -206,10 +206,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=14</script>
+<script>window.APP_VER=15</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=4"></script><script src="solar-sheets.js?v=8"></script><script src="plan-set.js?v=5"></script>
+<script src="solar.js?v=4"></script><script src="solar-sheets.js?v=9"></script><script src="plan-set.js?v=6"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -430,27 +430,29 @@ const AREA={14:.0097,12:.0133,10:.0211,8:.0366,6:.0507,4:.0824,3:.0973,2:.1158,1
 const CM={14:4110,12:6530,10:10380,8:16510,6:26240,4:41740,3:52620,2:66360,1:83690,'1/0':105600,'2/0':133100};
 const RACE={emt:{n:'EMT',s:[['1/2"',.122],['3/4"',.213],['1"',.346],['1-1/4"',.598],['1-1/2"',.814],['2"',1.342],['2-1/2"',2.343]]},
  pvc:{n:'PVC Sch. 40',s:[['1/2"',.114],['3/4"',.203],['1"',.333],['1-1/4"',.581],['1-1/2"',.794],['2"',1.316],['2-1/2"',1.878]]}};
+RACE.emtmc=RACE.emt;
 const CAP={14:15,12:20,10:30};
 const nextStd=a=>STD.find(s=>s>=a)||a;
 function egc(b){return b<=15?'14':b<=20?'12':b<=60?'10':b<=100?'8':'6'}
 function evCalc(e){
- const amps=+e.amps||0,need=amps*1.25,auto=STD.find(s=>s>=need)||150,ob=+e.brk||0,brkLow=ob>0&&ob<need,brk=ob>=need?ob:auto,tab=e.method==='nm'?A60:A75,raceway=e.method==='emt'||e.method==='pvc',idx=g=>AWG.indexOf(g);
+ const amps=+e.amps||0,need=amps*1.25,auto=STD.find(s=>s>=need)||150,ob=+e.brk||0,brkLow=ob>0&&ob<need,brk=ob>=need?ob:auto,tab=e.method==='nm'?A60:A75,raceway=e.method==='emt'||e.method==='pvc'||e.method==='emtmc',idx=g=>AWG.indexOf(g);
  const minW=AWG.find(g=>tab[g]>=need&&brk<=nextStd(tab[g])&&(!CAP[g]||brk<=CAP[g]))||'2/0';
  let wire=minW,why='',wireLow=false;const ow=e.wire&&AWG.includes(String(e.wire))?String(e.wire):'';
  if(ow){if(idx(ow)>=idx(minW)){wire=ow;if(ow!==minW)why='chosen'}else wireLow=true}
  const vdOf=g=>(+e.dist>0&&amps)?(2*12.9*amps*(+e.dist)/CM[g])/240*100:0,lim=e.vdMax==null||e.vdMax===''?3:+e.vdMax;
  if(lim>0){let up=false;while(vdOf(wire)>lim&&idx(wire)<AWG.length-1){wire=AWG[idx(wire)+1];up=true}if(up)why='vd'}
  const gBase=egc(brk);let g=gBase;if(wire!==minW){const req=CM[gBase]*CM[wire]/CM[minW];g=AWG.find(x=>CM[x]>=req-1)||wire;if(idx(g)>idx(wire))g=wire}
- const gUp=g!==gBase,n=e.neutral?3:2;let conduit='',fill=0;
+ const gUp=g!==gBase,gMin=g,og=e.gnd&&AWG.includes(String(e.gnd))?String(e.gnd):'';let gOwn=false;if(og&&idx(og)>idx(g)){g=og;gOwn=true}const gLow=!!og&&idx(og)<idx(gMin),n=e.neutral?3:2;let conduit='',fill=0;
  let condLow=false,fillPct=0,autoC='';
  if(raceway){fill=n*AREA[wire]+AREA[g];const L=RACE[e.method].s,r=L.find(([,a])=>a>=fill);autoC=r?r[0]:'larger';conduit=autoC;
   const oc=e.csize&&L.find(([t])=>t===e.csize);if(oc){if(oc[1]>=fill)conduit=oc[0];else condLow=true}
   const sel=L.find(([t])=>t===conduit);if(sel)fillPct=fill/(sel[1]/.4)*100}
- const vd=vdOf(wire);let cond;
+ const vd=vdOf(wire);let cond,condE='',condM='';
  if(e.method==='nm')cond=`#${wire}/${e.neutral?3:2} NM-B copper cable with ground`;
  else if(e.method==='mc')cond=`#${wire}/${e.neutral?3:2} MC cable, copper, with insulated #${g} equipment ground`;
  else cond=`${conduit} ${RACE[e.method].n} conduit with (2) #${wire} THHN for L1 and L2${e.neutral?`, (1) #${wire} THHN neutral`:''} and (1) #${g} THHN for equipment ground`;
- return {condLow,fillPct,autoC,csize:e.csize||'',amps,need,brk,brkLow,ob,auto,wire,minW,why,wireLow,ow,g,gBase,gUp,lim,conduit,fill,vd,cond,tabName:e.method==='nm'?'60°C (NM-B)':e.method==='mc'?'75°C terminations (MC)':'75°C THHN'};}
+ if(e.method==='emtmc'){condE=cond;condM=`#${wire}/${e.neutral?3:2} MC cable, copper, with #${g} equipment ground`;cond=`${condE} outside, and ${condM} inside`}
+ return {condE,condM,gOwn,gMin,gLow,condLow,fillPct,autoC,csize:e.csize||'',amps,need,brk,brkLow,ob,auto,wire,minW,why,wireLow,ow,g,gBase,gUp,lim,conduit,fill,vd,cond,tabName:e.method==='nm'?'60°C (NM-B)':e.method==='mc'?'75°C terminations (MC)':'75°C THHN'};}
 /* every text that comes from the EV tab, by block */
 function evTexts(p){const T={};
  const e=p.ev,c=evCalc(e);
@@ -460,10 +462,10 @@ function evTexts(p){const T={};
   `2. Branch circuit: dedicated ${c.brk}A 2-pole breaker, 240V. ${c.amps}A x 125% = ${c.need.toFixed(0)}A (CEC 625.41).`,
   `3. Conductors: ${c.cond}.`,
   ...(c.conduit?[`   Conduit fill ${c.fillPct.toFixed(0)}% of ${c.conduit} ${RACE[e.method].n}, 40% maximum (CEC Chapter 9, Table 1).`]:[]),
-  `4. Equipment ground sized per CEC 250.122${c.gUp?`, increased from #${c.gBase} in proportion to the larger conductors per CEC 250.122(B)`:''}. Conductor ampacity per CEC 310.16, ${c.tabName}.`,
+  `4. Equipment ground sized per CEC 250.122${c.gUp?`, increased from #${c.gBase} in proportion to the larger conductors per CEC 250.122(B)`:''}${c.gOwn?`, #${c.g} used, larger than the #${c.gMin} minimum`:''}. Conductor ampacity per CEC 310.16, ${c.tabName}.`,
   `5. Voltage drop at ${e.dist} ft: ${c.vd.toFixed(2)}%${c.why==='vd'?` (conductors upsized from #${c.minW} to keep voltage drop at or below ${c.lim}%)`:c.why==='chosen'?` (conductors upsized from #${c.minW} code minimum)`:''}.`,
   `6. Existing ${e.panel} to remain. All work to comply with manufacturer installation instructions.`,...(e.lmd?[`7. Load management: ${e.lmdName||'EV energy management system (EVEMS)'} installed per CEC 625.42 and Article 750, limiting EVSE load to ${c.amps}A.`]:[]),...(p.lc&&p.lc.on?[`${e.lmd?8:7}. Electrical load calculation: see sheet ${lcCalc(p).no}.`]:[])].join('\n');
- T['ev-cond']=c.cond.replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)');
+ T['ev-mc']=c.condM;T['ev-cond']=(c.condE||c.cond).replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)');
  T['ev-evse']=e.mount==='pedestal'?`Pedestal EVSE rated for ${c.amps} amps\nin driveway, ${e.outdoor?'outdoors':'indoors'}`:`EVSE rated for ${c.amps} amps\nto be installed ${e.outdoor?'outdoors':'indoors'}`;
  T['ev-lmd']=`${e.lmdName||'Load management device (EVEMS)'}\nper CEC 625.42`;T['ev-panel']=`Existing ${e.panel}`;return T}
 function writeEv(p,silent){const T=evTexts(p);p.items.forEach(i=>{if(i.tag&&T[i.tag]!=null){i[i.t==='note'?'body':'s']=T[i.tag];i.gen=T[i.tag];delete i.keep}});
@@ -973,16 +975,16 @@ function sheetPane(){const sh=S.p.sheet,img=(src,h)=>`<img src="${src}" alt="" s
  <h5>Drawing</h5><div class="row">${F.sel('Snap to','sh.snapIn',snapIn(),[[0,'Off (free)'],[1,'1 inch'],[3,'3 inches'],[6,'6 inches'],[12,'1 foot']])}<span></span></div>
  ${F.chk('Keep walls straight (0°, 45°, 90°). Hold Shift for any angle.','sh.ortho',sh.ortho!==false)}${F.chk('Auto 3-way / 4-way switches when two or more switches share the same lights','sh.autoSw',sh.autoSw!==false)}${F.chk('Show grid on screen','sh.grid',sh.grid)}`}
 function evPane(){const e=S.p.ev,c=evCalc(e);
- return `${S.p.kind==='ev'?psEvSteps():''}<p class="empty" style="font-size:13px">The scope of work, specifications and callouts on the sheet update while you type.</p>
+ return `${S.p.kind==='ev'?psUpCard()+psEvSteps():''}<p class="empty" style="font-size:13px">The scope of work, specifications and callouts on the sheet update while you type.</p>
  ${F.text('Charger make / model','e.charger',e.charger)}<div class="row">${F.num('Charger output (A)','e.amps',e.amps,1,6)}${F.num('Panel to EVSE (ft)','e.dist',e.dist,1,1)}</div><div class="row">${F.num('Breaker (A), blank = auto','e.brk',e.brk||'',5,0)}${F.sel('Wire size','e.wire',e.wire||'',[['','Auto (code min.)'],...AWG.slice(2).map(g=>[g,'#'+g])])}</div><div class="row">${F.num('Max voltage drop %, 0 = off','e.vdMax',e.vdMax??3,.5,0)}${F.sel('Conduit size','e.csize',e.csize||'',[['','Auto (smallest)'],...RACE.emt.s.map(([t])=>[t,t])])}</div>
  ${F.text('EVSE location (reads in scope)','e.loc',e.loc)}${F.text('Panel description','e.panel',e.panel)}
- <div class="row">${F.sel('Wiring method','e.method',e.method,[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div>
+ <div class="row">${F.sel('Wiring method','e.method',e.method,[['emt','EMT + THHN'],['emtmc','EMT outside, MC inside'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div><div class="row">${F.sel('Ground wire','e.gnd',e.gnd||'',[['','Auto (code min.)'],...['10','8','6','4'].map(g=>[g,'#'+g])])}<span></span></div>
  ${F.chk('Outdoor installation','e.outdoor',e.outdoor)}${F.chk('Include neutral (NEMA 14-50 receptacle)','e.neutral',e.neutral)}
  ${F.chk('Load management device (EVEMS)','e.lmd',e.lmd)}${e.lmd?F.text('Device make / model','e.lmdName',e.lmdName||'','e.g. Tesla Neurio, DCC-12, Wallbox Power Boost'):''}
  <div id="evstale">${psStaleRow()}</div><div class="res" id="evres">${evRes(c)}</div>
  <div class="acts">${psWriteBtn()}<button class="btn sm" data-act="evsyms">Add panel, EVSE, car</button><button class="btn sm" data-act="lc">Load calculation${S.p.lc&&S.p.lc.on?' (page 2 on)':''}</button><button class="btn sm" data-act="evcall">Add conduit callout</button>${e.lmd?'<button class="btn sm" data-act="evlmd">Add load management device</button>':''}</div>
  <p class="empty" style="font-size:12px">Breaker = output × 125%. Conductors per CEC 310.16 (75°C THHN and MC, 60°C NM-B), ground per 250.122, conduit fill per Chapter 9 at 40%. Check the result against the job before you submit.</p>${S.p.kind==='ev'?psEvInfo()+pvSpecPane():''}`}
-function evRes(c){return `<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}</b>${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
+function evRes(c){return `<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}${c.gOwn?` (min. #${c.gMin})`:''}</b>${c.gLow?`<span class="warn">That ground is smaller than the #${c.gMin} minimum. Using #${c.gMin}.</span>`:''}${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
 function takePane(){const counts={};S.p.items.filter(i=>i.t==='sym').forEach(i=>counts[i.k]=(counts[i.k]||0)+1);
  const legs=S.p.items.filter(i=>i.t==='wire'&&i.st!=='hr').length,hrs=S.p.items.filter(i=>i.t==='wire'&&i.st==='hr');
  const rl=r=>r.pts.reduce((b,q,k)=>k?b+Math.hypot(q.x-r.pts[k-1].x,q.y-r.pts[k-1].y):0,0),len=st=>(st==='conduit'?S.p.items.filter(i=>i.t==='line'&&i.st==='conduit').reduce((a,i)=>a+Math.hypot(i.x2-i.x1,i.y2-i.y1),0):0)+S.p.items.filter(i=>i.t==='run'&&(i.kind||'conduit')===st).reduce((a,r)=>a+rl(r),0)/1,lenF=st=>len(st)/sc().ppf;
@@ -1047,7 +1049,7 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
  case 'evsyms':{snap();const cx=(M+DX2)/2,cy=H/2,has=k=>S.p.items.some(i=>i.t==='sym'&&i.k===k);const add=[];
   if(!has('panel'))add.push(addTo(S.p,{t:'sym',k:'panel',x:cx-60,y:cy,r:0,sz:1,lab:''}));if(!has('evse'))add.push(addTo(S.p,{t:'sym',k:'evse',x:cx+20,y:cy,r:0,sz:1,lab:''}));if(!has('car')&&!has('car2')&&!S.p.items.some(i=>i.src==='builtin:car'))add.push(addCarPic(cx+20,cy+80,90));
   S.sel=new Set(add.map(i=>i.id));commit();toast(add.length?'Added. Drag them into place.':'Panel, EVSE and car are already on the sheet.');break}
- case 'evcall':{snap();const c=evCalc(S.p.ev);const it2=addTo(S.p,{t:'callout',x:(M+DX2)/2-120,y:H/2+60,ax:(M+DX2)/2-20,ay:H/2,fs:8,s:c.cond.replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)')});S.sel=new Set([it2.id]);commit();setTab('sel');break}
+ case 'evcall':{snap();const c=evCalc(S.p.ev);if(c.condE)c.cond=c.condE;const it2=addTo(S.p,{t:'callout',x:(M+DX2)/2-120,y:H/2+60,ax:(M+DX2)/2-20,ay:H/2,fs:8,s:c.cond.replace(' for equipment ground','\nfor equipment ground').replace(' and (1)','\nand (1)')});S.sel=new Set([it2.id]);commit();setTab('sel');break}
  case 'copytake':{const counts={};S.p.items.filter(i=>i.t==='sym').forEach(i=>counts[i.k]=(counts[i.k]||0)+1);let n=1,txt=`${S.p.name}\n`;
   SYMS.filter(s=>counts[s.k]).forEach(s=>txt+=`${n++}. ${s.n}: ${counts[s.k]}\n`);
   try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(_){toast('Copy is blocked here. Select the list and copy it manually.')}break}
