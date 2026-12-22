@@ -206,10 +206,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=21</script>
+<script>window.APP_VER=22</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=5"></script><script src="solar-sheets.js?v=11"></script><script src="plan-set.js?v=12"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=5"></script><script src="solar-sheets.js?v=12"></script><script src="plan-set.js?v=13"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -401,7 +401,7 @@ function sampleEv(){
  writeEv(p,true);return p;}
 function openProject(id){const p=LS.get('glp.p.'+id,null);if(!p){toast('That project could not be found.');return}
  if(typeof CLOUD!=='undefined'){CLOUD.base=CLOUD.base||{};if(CLOUD.base[id]==null)CLOUD.base[id]=p.updated||0}
- S.p=p;S.sel.clear();S.undo=[];S.redo=[];S.draft=null;setTool('select');document.getElementById('pname').value=p.name;svcMode(p.kind==='svc');document.querySelector('.tab[data-tab="ev"]').textContent=p.kind==='pv'?'Solar':'EV permit';fit();renderAll();LS.set('glp.last',id)}
+ S.stepTip=null;S.p=p;S.sel.clear();S.undo=[];S.redo=[];S.draft=null;setTool('select');document.getElementById('pname').value=p.name;svcMode(p.kind==='svc');document.querySelector('.tab[data-tab="ev"]').textContent=p.kind==='pv'?'Solar':'EV permit';fit();renderAll();LS.set('glp.last',id)}
 function newProject(kind){const p=blankProject(kind,kind==='ev'?'New EV charger permit':kind==='pv'?'New solar permit':kind==='svc'?'New service plan':'New floor plan');if(kind==='svc')p.svc=null;else if(kind==='pv')pvTemplate(p);else kind==='ev'?evTemplate(p):planTemplate(p);
  S.p=p;saveProject();openProject(p.id);if(kind==='ev'||kind==='pv')setTab('ev');}
 
