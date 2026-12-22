@@ -209,7 +209,7 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=25</script>
+<script>window.APP_VER=26</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
 <script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=16"></script><script src="equip.js?v=1"></script><script src="house.js?v=3"></script>
@@ -1011,9 +1011,10 @@ function evPane(){psLc();psFeedNote();const e=S.p.ev,c=evCalc(e);
  return `${S.p.kind==='ev'?psUpCard()+psEvSteps():''}<p class="empty" style="font-size:13px">The scope of work, specifications and callouts on the sheet update while you type.</p>
  <h5>Charger</h5>${PM('Charger','e.mdl',psMdl(e),'chg')}${psMdl(e)==='other'?F.text('Charger make and model','e.charger',e.charger):''}
  ${PN('Output','e.amps',e.amps,evAmpList(evMod(psMdl(e)),e.amps),' A','')}
+ ${F.sel('Wiring to the charger','e.method',e.method,[['emt','EMT + THHN'],['emtmc','EMT outside, MC inside'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}
  ${PK('Location (reads in the scope)','e.loc',e.loc,'loc')}<div class="row">${F.num(evSrc(e).sub?'Sub panel to charger (ft)':'Panel to charger (ft)','e.dist',e.dist,1,1)}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div>${F.chk('Outdoors','e.outdoor',e.outdoor)}
- <h5>Power from</h5>${F.sel('Charger is fed from','e.fed',e.fed||'main',[['main','Main panel'],['sub','Existing sub panel'],['new','New sub panel']])}${evMainH(e,evSrc(e).sub?'Main panel':'Existing panel')}${evSrc(e).sub?evSubH(e)+(e.fed==='new'?`<div class="row">${F.sel('Feeder type','e.subM',e.subM||'emt',[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable']])}${F.num('Main to sub panel (ft)','e.subD',e.subD||'',1,0)}</div>`:''):''}
- <h5>Wiring</h5>${F.sel('Wiring method','e.method',e.method,[['emt','EMT + THHN'],['emtmc','EMT outside, MC inside'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}
+ <h5>Power from</h5>${F.sel('Charger is fed from','e.fed',e.fed||'main',[['main','Main panel'],['sub','Existing sub panel'],['new','New sub panel']])}${evMainH(e,evSrc(e).sub?'Main panel':'Existing panel')}${evSrc(e).sub?evSubH(e)+(e.fed==='new'?`<div class="row">${F.sel('Wiring to sub panel','e.subM',e.subM||'emt',[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable']])}${F.num('Main to sub panel (ft)','e.subD',e.subD||'',1,0)}</div>`:''):''}
+ <h5>Sizes</h5>
  <details class="pkd" data-keep="evMore"${S.evMore?' open':''}><summary>${(n=>'Breaker, wire and conduit sizes ('+(n?n+' set by you':'automatic')+')')([e.brk,e.wire,e.csize,e.gnd,...(e.fed==='new'?[e.subG,e.subC,e.subW]:[])].filter(q=>q&&q!=='0').length)}</summary><div>
  <div class="row">${PN('Breaker','e.brk',e.brk||'',[15,20,30,35,40,50,60,70,80,90,100],' A','Auto')}${F.sel('Wire size','e.wire',e.wire||'',[['','Auto (code min.)'],...AWG.slice(2).map(g=>[g,'#'+g])])}</div><div class="row">${F.sel('Conduit size','e.csize',e.csize||'',[['','Auto (smallest)'],...RACE.emt.s.map(([t])=>[t,t])])}${F.sel('Ground wire','e.gnd',e.gnd||'',[['','Auto (code min.)'],...['10','8','6','4'].map(g=>[g,'#'+g])])}</div><div class="row">${F.num('Max voltage drop %, 0 = off','e.vdMax',e.vdMax??3,.5,0)}<span></span></div>
  ${e.fed==='new'?`<div class="row">${F.sel('Feeder wire','e.subG',e.subG||'',[['','Auto (code min.)'],...FAWG.map(g=>[g,'#'+g])])}${F.sel('Feeder conduit','e.subC',e.subC||'',[['','Auto (smallest)'],...RACE.emt.s.slice(1).map(([t])=>[t,t])])}</div>`:''}${evSrc(e).sub?F.text(e.fed==='new'?'Feeder, only if you want your own text':'Feeder wire and conduit (optional)','e.subW',e.subW||'','e.g. 1" EMT, (3) #3 THHN, (1) #8 ground'):''}
