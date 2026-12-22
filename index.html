@@ -206,10 +206,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=11</script>
+<script>window.APP_VER=12</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=4"></script><script src="solar-sheets.js?v=6"></script><script src="plan-set.js?v=1"></script>
+<script src="solar.js?v=4"></script><script src="solar-sheets.js?v=7"></script><script src="plan-set.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -344,7 +344,7 @@ function blankProject(kind,name){
   sheet:{title:kind==='pv'?'Site Map and PV Layout':kind==='ev'?'EV Charger Site Plan':'Electrical Floor Plan',no:kind==='pv'?'PV-2':kind==='ev'?'P 1.0':'E-1',scale:kind==='pv'?'e':kind==='ev'?'nts':'q',date:today(),
    pname:kind==='pv'?'Rooftop solar':kind==='ev'?'EV charger':'Electrical floor plan',addr:'',grid:true,snapIn:3,ortho:true,stampH:144,stampLabel:'',disclaimer:true},
   ev:{charger:'Tesla Wall Connector',amps:48,loc:'outside of the garage',outdoor:true,dist:5,panel:'200A main panel',method:'emt',neutral:false,mount:'wall'},items:[]};
- if((kind==='ev'||kind==='plan')&&!/^Sample/.test(name))p.set=Object.assign(psDef(),{cov:1,one:kind==='ev'?1:0});return p;}
+ if((kind==='ev'||kind==='plan')&&!/^Sample/.test(name))p.set=Object.assign(psDef(),{cov:1,one:kind==='ev'?1:0,info:kind==='ev'?1:0});return p;}
 function addTo(p,o){o.id='i'+(p.nid++);p.items.push(o);return o}
 function evTemplate(p){
  addTo(p,{t:'note',tag:'ev-scope',x:40,y:48,w:430,fs:10,title:'Scope of work:',body:''});
@@ -498,9 +498,9 @@ function itemSVG(it,ex){
  switch(it.t){
  case 'img':{if(ex&&it.noprint)return '';const src=imgSrc(it.src),cr=cropRect(it),cid='crop_'+it.id;
   return `<g${id}${it.pic?'':' clip-path="url(#drawClip)"'}>${cr?`<clipPath id="${cid}"><rect x="${cr.x}" y="${cr.y}" width="${cr.w}" height="${cr.h}"/></clipPath><g clip-path="url(#${cid})">`:''}<image x="${it.x}" y="${it.y}" width="${it.w}" height="${it.h}" opacity="${it.op??.6}" preserveAspectRatio="none" href="${src}" xlink:href="${src}"${it.r?` transform="rotate(${it.r} ${f2(it.x+it.w/2)} ${f2(it.y+it.h/2)})"`:''}/>${cr?'</g>':''}</g>`}
- case 'pvarr':return pvArrSVG(it,ex);case 'pvroof':return pvRoofSVG(it,ex);case 'pvobs':return pvObsSVG(it,ex);case 'pveqp':return pvEqSVG(it,ex);case 'pvnote':return pvNoteSVG(it,ex);case 'pvidx':return pvIdxSVG(it,ex);
+ case 'pvarr':return pvArrSVG(it,ex);case 'pvroof':return pvRoofSVG(it,ex);case 'pvobs':return pvObsSVG(it,ex);case 'pveqp':return pvEqSVG(it,ex);case 'pvnote':return pvNoteSVG(it,ex);case 'pvidx':return pvIdxSVG(it,ex);case 'pvsite':return psSiteSVG(it,ex);
  case 'wall':return `<g${id}><line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="#000" stroke-width="${it.w||5}" stroke-linecap="square"/>${ex?'':`<line x1="${it.x1}" y1="${it.y1}" x2="${it.x2}" y2="${it.y2}" stroke="transparent" stroke-width="14"/>`}</g>`;
- case 'run':{const pts=it.pts||[],K=rk(it),d=runPath(pts,it.rad==null?7:+it.rad);let o=`<g${id}><path d="${d}" fill="none" stroke="${pvIs()?PVR:K.col}" stroke-width="${pvIs()?1.5:it.w||K.w}" stroke-linejoin="round" stroke-linecap="${K.dash?'butt':'round'}"${K.dash?` stroke-dasharray="${K.dash}"`:''}/>`;if(!ex&&typeof rkMarks==='function')o+=rkMarks(it);
+ case 'run':{const pts=it.pts||[],K=rk(it),d=runPath(pts,it.rad==null?7:+it.rad);let o=`<g${id}><path d="${d}" fill="none" stroke="${pvIs()||(S.p.set&&S.p.set.cl&&K===RUNK.conduit)?PVR:K.col}" stroke-width="${pvIs()?1.5:it.w||K.w}" stroke-linejoin="round" stroke-linecap="${K.dash?'butt':'round'}"${K.dash?` stroke-dasharray="${K.dash}"`:''}/>`;if(!ex&&typeof rkMarks==='function')o+=rkMarks(it);
   if(pts.length>1&&(it.lab||K.tag)){let bi=0,bl=0;for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y);if(l>bl){bl=l;bi=i}}const a=pts[bi-1],b=pts[bi];let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
    const fs=7.5*LSZ(),tw=K.tag.length*fs*.62+5;o+=`<g transform="translate(${f2((a.x+b.x)/2)} ${f2((a.y+b.y)/2)}) rotate(${f2(ang)})">${K.tag&&bl>tw+6?`<rect x="${f2(-tw/2)}" y="${f2(-fs*.62)}" width="${f2(tw)}" height="${f2(fs*1.24)}" fill="#fff" stroke="none"/>`+TX(K.tag,0,f2(fs*.36),fs,'middle',1):''}${it.lab?TX(it.lab,0,f2(-fs*.62-3),7*LSZ()):''}</g>`}
   if(!ex)o+=`<path d="${d}" fill="none" stroke="transparent" stroke-width="14"/>`;return o+'</g>'}
@@ -520,13 +520,13 @@ function itemSVG(it,ex){
   if(hr&&it.ticks){for(let i=0;i<it.ticks;i++){const o2=(i-(it.ticks-1)/2)*3.6,cx=g.M.x+ux*o2,cy=g.M.y+uy*o2;o+=`<path d="M${f2(cx-px*4.5-ux*1.5)},${f2(cy-py*4.5-uy*1.5)}L${f2(cx+px*4.5+ux*1.5)},${f2(cy+py*4.5+uy*1.5)}" stroke="#000" stroke-width=".9"/>`}}
   if(it.lab){const sg=(it.bend||0)>=0?1:-1,lx=g.M.x+g.nx*sg*10,ly=g.M.y+g.ny*sg*10+2.5;o+=TX(it.lab,f2(lx),f2(ly),7*LSZ())}
   if(!ex)o+=`<path d="M${g.A.x},${g.A.y}Q${g.C.x},${g.C.y} ${g.B.x},${g.B.y}" fill="none" stroke="transparent" stroke-width="12"/>`;return o+'</g>'}
- case 'sym':{if(it.k==='north'&&pvIs())return `<g data-id="${it.id}">${pvRose(it.x,it.y,44*(it.sz||1),+it.r||0,1)}${T_('SCALE: '+pvSc(),it.x,it.y+72*(it.sz||1),9.5,0,'middle')}${ex?'':`<circle cx="${it.x}" cy="${it.y}" r="${44*(it.sz||1)}" fill="transparent"/>`}</g>`;const D=SYM[it.k];if(!D)return '';const sz=it.sz||1,r=D.up?0:(it.r||0),rr=(it.r||0)*Math.PI/180,c=Math.cos(rr),s=Math.sin(rr);
+ case 'sym':{if(it.k==='north'&&(pvIs()||it.ro))return `<g data-id="${it.id}">${pvRose(it.x,it.y,44*(it.sz||1),+it.r||0,1)}${T_('SCALE: '+pvSc(),it.x,it.y+72*(it.sz||1),9.5,0,'middle')}${ex?'':`<circle cx="${it.x}" cy="${it.y}" r="${44*(it.sz||1)}" fill="transparent"/>`}</g>`;const D=SYM[it.k];if(!D)return '';const sz=it.sz||1,r=D.up?0:(it.r||0),rr=(it.r||0)*Math.PI/180,c=Math.cos(rr),s=Math.sin(rr);
   let o=`<g${id}><g transform="translate(${it.x} ${it.y}) rotate(${r}) scale(${sz})" stroke="#000" fill="none" stroke-width="1.1" stroke-linejoin="round">${D.d}</g>`;
   const lbl=(txt,lx,ly,fs)=>{const X=it.x+(lx*c-ly*s)*sz,Y=it.y+(lx*s+ly*c)*sz,dx=X-it.x,dy=Y-it.y;
    const a=dx>3?'start':dx<-3?'end':'middle',yo=dy>3?fs*.9:dy<-3?-1:fs*.35;return TX(txt,f2(X),f2(Y+yo),fs,a)};
   const rad=(D.k==='car'||D.k==='car2')?37:D.k==='panel'?17:12;
   const k=LSZ()*(+it.lfs||1);if(D.t)o+=lbl(D.t,rad,0,6*k);
-  if(it.lab)o+=lbl(it.lab,D.t?0:-rad,D.t?rad+1:0,7*k);if(it.est==='1')o+=T_('(LOCATION ESTIMATED)',it.x,f2(it.y+(Math.abs(s)>.5?26:-9)*sz),6.5*k,1,'middle','#d00000');
+  if(it.lab)o+=lbl(it.lab,D.t?0:-rad,D.t?rad+1:0,7*k);if(it.est==='1'&&!(it.k==='evse'&&S.p.items.some(i=>i.t==='sym'&&i.k==='panel'&&i.est==='1')))o+=T_('LOCATION ESTIMATED, CONFIRM ON SITE',it.x,f2(it.y+(Math.abs(s)>.5?28:17)*sz),6.5*k,1,'middle','#d00000');
   if(!ex)o+=`<circle cx="${it.x}" cy="${it.y}" r="${Math.max(11,rad)*sz}" fill="transparent"/>`;return o+'</g>'}
  case 'text':{const fs=it.fs||10,lines=String(it.s||'').split('\n');let o=`<g${id}><g transform="translate(${it.x} ${it.y}) rotate(${it.rot||0})">`;
   lines.forEach((l,i)=>{o+=TX(l,0,i*fs*1.2,fs,it.a||'middle',it.b)});
@@ -539,14 +539,14 @@ function itemSVG(it,ex){
   const h=y-it.y;if(it.box)o+=`<rect x="${it.x-6}" y="${it.y-4}" width="${(it.w||300)+12}" height="${h+4}" fill="none" stroke="#000" stroke-width=".8"/>`;
   if(!ex)o+=`<rect x="${it.x-4}" y="${it.y-2}" width="${(it.w||300)+8}" height="${h+2}" fill="transparent"/>`;return o+'</g>'}
  case 'callout':{const fs=it.fs||8,lines=String(it.s||'Callout').split('\n'),wd=Math.max(...lines.map(l=>l.length))*fs*.52,uy=it.y+(lines.length-1)*fs*1.2+3;
-  let o=`<g${id}>`;lines.forEach((l,i)=>o+=TX(l,it.x,it.y+i*fs*1.2,fs,'start'));
+  let o=`<g${id}>`+(S.p.items.some(i=>i.t==='pvsite'||i.pvsat)?`<rect x="${f2(it.x-3)}" y="${f2(it.y-fs)}" width="${f2(wd+8)}" height="${f2(uy-it.y+fs+1)}" fill="#fff"/>`:'');lines.forEach((l,i)=>o+=TX(l,it.x,it.y+i*fs*1.2,fs,'start'));
   const right=it.ax>it.x+wd/2,sx=right?it.x+wd+4:it.x-2;o+=`<path d="M${it.x-2},${uy}H${it.x+wd+4}L${right?it.x+wd+4:it.x-2},${uy}" stroke="#000" stroke-width=".7" fill="none"/>`;
   const tip={x:it.ax,y:it.ay};o+=`<path d="M${sx},${uy}L${tip.x},${tip.y}" stroke="#000" stroke-width=".7"/>`+arrow(tip,{x:sx,y:uy},6);
   if(!ex)o+=`<rect x="${it.x-4}" y="${it.y-fs}" width="${wd+10}" height="${uy-it.y+fs+4}" fill="transparent"/>`;return o+'</g>'}
  case 'legend':return legendSVG(it,ex);
  }return ''}
 function legendSVG(it,ex){
- const used=[...new Set(S.p.items.filter(i=>i.t==='sym').map(i=>i.k))].map(k=>SYM[k]).filter(Boolean);
+ const used=[...new Set(S.p.items.filter(i=>i.t==='sym'&&!i.ro).map(i=>i.k))].map(k=>SYM[k]).filter(Boolean);
  const legs=S.p.items.some(i=>i.t==='wire'&&i.st!=='hr'),hrs=S.p.items.some(i=>i.t==='wire'&&i.st==='hr'),cond=S.p.items.some(i=>i.t==='run'&&rk(i)===RUNK.conduit)||S.p.items.some(i=>i.t==='line'&&i.st==='conduit'),mcU=S.p.items.some(i=>i.t==='run'&&i.kind==='mc'),nmU=S.p.items.some(i=>i.t==='run'&&i.kind==='nm');
  const rows=used.map(D=>({D,n:D.n}));if(legs)rows.push({leg:1,n:'Switch leg / switched conductor'});if(hrs)rows.push({hr:1,n:'Home run to panel (ticks = conductors)'});if(mcU)rows.push({rk:'mc',n:'MC cable run'});if(nmU)rows.push({rk:'nm',n:'Non-metallic (NM) cable run'});if(cond)rows.push({cd:1,n:'Conduit run'});
  const lk=LSZ()*(+it.fs?+it.fs/7:1),cols=+it.cols||1,w=it.w||Math.round((cols>1?420:210)*Math.max(1,lk)),rh=17*Math.max(.85,lk),x=Math.min(it.x,DX2-6-w),y=it.y,per=Math.max(1,Math.ceil(rows.length/cols)),cw=w/cols;let o=`<g data-id="${it.id}"><rect x="${x}" y="${y}" width="${w}" height="${22+Math.min(rows.length,per)*rh+6}" fill="#fff" stroke="#000" stroke-width=".9"/>`+TX(it.title||'LEGEND',x+w/2,y+14,9*Math.min(lk,1.3),'middle',1)+`<path d="M${x},${y+20}H${x+w}" stroke="#000" stroke-width=".6"/>`;
@@ -555,7 +555,7 @@ function legendSVG(it,ex){
   else if(r.leg)o+=`<path d="M${cx-13},${cy+3}Q${cx},${cy-6} ${cx+13},${cy+3}" stroke="#000" fill="none" stroke-width=".9" stroke-dasharray="4 3"/>`;
   else if(r.hr)o+=`<path d="M${cx-13},${cy}H${cx+10}" stroke="#000" stroke-width="1"/>${arrow({x:cx+14,y:cy},{x:cx,y:cy},6)}<path d="M${cx-4},${cy-4}L${cx-2},${cy+4}M${cx},${cy-4}L${cx+2},${cy+4}" stroke="#000" stroke-width=".8"/>`;
   else if(r.rk){const K=RUNK[r.rk];o+=`<path d="M${cx-14},${cy}H${cx+14}" stroke="#000" stroke-width="${K.w}"${K.dash?` stroke-dasharray="${K.dash}"`:''}/><rect x="${cx-7}" y="${cy-3.5}" width="14" height="7" fill="#fff"/>`+TX(K.tag,cx,cy+2,5.5,'middle',1)}
-  else if(r.cd)o+=`<path d="M${cx-13},${cy}H${cx+13}" stroke="${CONDUIT}" stroke-width="2.2"/>`;
+  else if(r.cd)o+=`<path d="M${cx-13},${cy}H${cx+13}" stroke="${S.p.set&&S.p.set.cl?PVR:CONDUIT}" stroke-width="2.2"/>`;
   o+=TX(r.n,x+col*cw+52,cy+2.6*lk,7*lk,'start')});
  if(!rows.length)o+=TX('Symbols you place appear here',x+w/2,y+36,7);
  return o+'</g>'}
@@ -596,14 +596,14 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
  o+=`<text x="${xc+8}" y="${y+12}" font-size="6.5" fill="#444" letter-spacing=".6">SHEET</text>`+TX(sh.no,xc+w/4,y+42,17,'middle',1);
  if(!ex){Z(y,SEC.foot,'scale',x,w/2);Z(y,SEC.foot,'no',xc,w/2)}
  return o+zones+'</g>'}
-const ORDER={img:0,pvroof:.5,pvobs:2.2,pvarr:2.5,pveqp:7,pvnote:8,pvidx:9,wall:1,line:2,run:2,door:3,win:3,dim:4,wire:5,sym:6,text:7,note:7,callout:8,legend:9};
+const ORDER={img:0,pvsite:.3,pvroof:.5,pvobs:2.2,pvarr:2.5,pveqp:7,pvnote:8,pvidx:9,wall:1,line:2,run:2,door:3,win:3,dim:4,wire:5,sym:6,text:7,note:7,callout:8,legend:9};
 function sheetSVG(ex){const SV=S.p.kind==='svc',DXX=SV?W-M:DX2;
  let o=`<g font-family="${FONT}"><rect x="0" y="0" width="${W}" height="${H}" fill="#fff"/><defs><clipPath id="drawClip"><rect x="${M}" y="${M}" width="${DXX-M}" height="${H-2*M}"/></clipPath></defs>`;
  if(!ex&&S.p.sheet.grid){const f=sc().ppf,gs=f>=7?f:f*5,major=gs*5;let g='';
   for(let x=M;x<=DXX;x+=gs)g+=`M${f2(x)},${M}V${H-M}`;for(let y=M;y<=H-M;y+=gs)g+=`M${M},${f2(y)}H${DXX}`;
   let gm='';for(let x=M;x<=DXX;x+=major)gm+=`M${f2(x)},${M}V${H-M}`;for(let y=M;y<=H-M;y+=major)gm+=`M${M},${f2(y)}H${DXX}`;
   o+=`<path d="${g}" stroke="#bcd3e6" stroke-width=".35"/><path d="${gm}" stroke="#93b6d4" stroke-width=".5"/>`}
- const ord=i=>i.t==='img'&&i.pic?6:(ORDER[i.t]??5),items=[...S.p.items].sort((a,b)=>ord(a)-ord(b));
+ const ord=i=>i.t==='img'&&i.pic?6:i.t==='pvsite'?({street:.2,lot:.3,drive:.35}[i.k]||.3):(ORDER[i.t]??5),items=[...S.p.items].sort((a,b)=>ord(a)-ord(b));
  items.forEach(it=>o+=itemSVG(it,ex));
  o+=`<rect x="${M}" y="${M}" width="${W-2*M}" height="${H-2*M}" fill="none" stroke="#000" stroke-width="1.5"/>`+(SV?'':titleBlock(ex));
  return o+'</g>'}
@@ -638,7 +638,7 @@ function handlesSVG(){const u=upx(),r=6*u;let o='';
   if(it.t==='run'){const pt=it.pts;for(let i=1;i<pt.length;i++){const mx=(pt[i].x+pt[i-1].x)/2,my=(pt[i].y+pt[i-1].y)/2;o+=`<g data-h="m${i-1}" style="cursor:copy"><circle cx="${mx}" cy="${my}" r="${r*.8}" fill="#f2b705" stroke="#fff" stroke-width="${u}"/><path d="M${mx-r*.45},${my}H${mx+r*.45}M${mx},${my-r*.45}V${my+r*.45}" stroke="#1c1a12" stroke-width="${1.4*u}"/></g>`}
    pt.forEach((q,i)=>{o+=H_(q.x,q.y,'v'+i);if(S.actV===i)o+=`<circle cx="${q.x}" cy="${q.y}" r="${r*1.6}" fill="none" stroke="#c68f00" stroke-width="${1.4*u}"/>`})}
   if(it.t==='wire'){const g=wireGeo(it);o+=H_(g.M.x,g.M.y,'bend');if(!it.a.id)o+=H_(it.a.x,it.a.y,'a');if(!it.b.id)o+=H_(it.b.x,it.b.y,'b')}
-  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');if(it.t==='pvroof'){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,w=(+it.w||30)*f/2,d=(+it.d||24)*f/2;[['e',w,0],['w',-w,0],['s',0,d],['n',0,-d]].forEach(([k,x,y])=>o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'rf-'+k))}
+  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');if(it.t==='pvroof'||it.t==='pvsite'){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,w=(+it.w||30)*f/2,d=(+it.d||24)*f/2;[['e',w,0],['w',-w,0],['s',0,d],['n',0,-d]].forEach(([k,x,y])=>o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'rf-'+k))}
   if(it.t==='img'&&S.cropping!==it.id&&!it.lock){const b=visBox(it),B=(x,y,h)=>`<circle data-h="${h}" cx="${f2(x)}" cy="${f2(y)}" r="${r*1.15}" fill="#1f6fd1" stroke="#fff" stroke-width="${1.6*u}" style="cursor:nwse-resize"/>`;
    o+=B(b.x,b.y,'s-nw')+B(b.x+b.w,b.y,'s-ne')+B(b.x,b.y+b.h,'s-sw')+B(b.x+b.w,b.y+b.h,'s-se')}
   if(it.t==='note'||it.t==='legend')o+=H_(it.x+(it.w||(it.t==='legend'?(+it.cols>1?420:210):300)),it.y+6,'w');
@@ -874,7 +874,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();const lines=e.deltaMode===1?1
  else{const k=upx()*lines*1.2;S.view.x+=e.deltaX*k;S.view.y+=e.deltaY*k;viewChanged()}},{passive:false});
 
 /* ============ keyboard ============ */
-function rotSel(d){snap();S.sel.forEach(id=>{const it=byId(id);if(!it)return;if(it.t==='sym'||it.t==='door'||it.t==='win'||it.t==='pvarr'||it.t==='pvroof'||it.t==='pvobs'||it.t==='pveqp'||it.t==='text')it[it.t==='text'?'rot':'r']=(((it[it.t==='text'?'rot':'r']||0)+d)%360+360)%360});commit()}
+function rotSel(d){snap();S.sel.forEach(id=>{const it=byId(id);if(!it)return;if(it.t==='sym'||it.t==='door'||it.t==='win'||it.t==='pvarr'||it.t==='pvroof'||it.t==='pvobs'||it.t==='pveqp'||it.t==='pvsite'||it.t==='text')it[it.t==='text'?'rot':'r']=(((it[it.t==='text'?'rot':'r']||0)+d)%360+360)%360});commit()}
 // Auto 3-way / 4-way: switches tied to the same lights by switch legs
 const SWF={s1:'std',s3:'std',s4:'std',sd:'dim',sd3:'dim'};
 function autoSwitch(announce,touch){if(!S.p||S.p.sheet.autoSw===false)return;const syms=S.p.items.filter(i=>i.t==='sym'),adj=new Map(syms.map(s=>[s.id,[]]));
@@ -923,7 +923,7 @@ const F={
  sel:(l,k,v,opts)=>`<label class="fld"><span>${l}</span><select data-k="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`,
  chk:(l,k,v)=>`<label class="chk"><input type="checkbox" data-k="${k}" ${v?'checked':''}> ${l}</label>`,
  acts:a=>`<div class="acts">${a.map(([act,l,cl=''])=>`<button class="btn sm ${cl}" data-act="${act}">${l}</button>`).join('')}</div>`};
-const NAMES={run:'Conduit run',wall:'Wall',line:'Line',door:'Door',win:'Window',dim:'Dimension',wire:'Wire',sym:'Symbol',text:'Text',note:'Notes block',callout:'Callout',legend:'Legend',img:'Background image',pvarr:'Solar panels',pvroof:'Roof section',pvobs:'Roof item',pveqp:'Equipment',pvnote:'Array information',pvidx:'Index'};
+const NAMES={run:'Conduit run',wall:'Wall',line:'Line',door:'Door',win:'Window',dim:'Dimension',wire:'Wire',sym:'Symbol',text:'Text',note:'Notes block',callout:'Callout',legend:'Legend',img:'Background image',pvarr:'Solar panels',pvroof:'Roof section',pvobs:'Roof item',pveqp:'Equipment',pvnote:'Array information',pvidx:'Index',pvsite:'Property'};
 function selPane(){
  const items=[...S.sel].map(byId).filter(Boolean);
  if(!items.length)return `<h3>Nothing selected</h3><p class="empty">Pick a symbol from the palette and tap the sheet to place it. Use the switch leg tool to draw the dashed arc from a switch to its lights.</p>
@@ -939,7 +939,7 @@ function selPane(){
  case 'run':{const L=it.pts.reduce((a,q,i)=>i?a+Math.hypot(q.x-it.pts[i-1].x,q.y-it.pts[i-1].y):0,0),av=S.actV!=null&&S.actV<it.pts.length;
   o+=`<p class="empty" style="font-size:12.5px">Drag a white dot to move a bend or end. Drag a yellow + to add a bend there. Tap a white dot, then delete it below. Bends line up straight with their neighbors.</p>`+F.sel('Type','kind',it.kind||'conduit',[['conduit','Conduit (gray)'],['mc','MC cable'],['nm','Non-metallic (NM) cable']])+F.text('Label along run','lab',it.lab,it.kind==='mc'?'e.g. 6/2 MC':it.kind==='nm'?'e.g. 12/2 NM-B':'e.g. 3/4" EMT')+F.sel('Corners','rad',it.rad==null?7:it.rad,[[7,'Bender bends (smooth)'],[12,'Wide sweep'],[0,'Sharp']])+`<div class="row">${F.num('Weight (pt)','w',it.w||2.2,.2,.4)}<label class="fld"><span>Drawn length</span><input value="${esc(ftIn(L))}" disabled></label></div>`
    +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
- case 'pvarr':o+=pvArrPane(it);break;case 'pvroof':case 'pvobs':case 'pveqp':case 'pvnote':case 'pvidx':o+=pvItemPane(it);break;
+ case 'pvarr':o+=pvArrPane(it);break;case 'pvroof':case 'pvobs':case 'pveqp':case 'pvnote':case 'pvidx':case 'pvsite':o+=pvItemPane(it);break;
  case 'door':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°'],['flipd','Flip swing']]);break;
  case 'win':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°']]);break;
  case 'dim':o+=F.num('Offset from object','off',it.off??14,2)+F.text('Override text','lab',it.lab,ftIn(Math.hypot(it.x2-it.x1,it.y2-it.y1)));break;
@@ -971,7 +971,7 @@ function sheetPane(){const sh=S.p.sheet,img=(src,h)=>`<img src="${src}" alt="" s
  <h5>Drawing</h5><div class="row">${F.sel('Snap to','sh.snapIn',snapIn(),[[0,'Off (free)'],[1,'1 inch'],[3,'3 inches'],[6,'6 inches'],[12,'1 foot']])}<span></span></div>
  ${F.chk('Keep walls straight (0°, 45°, 90°). Hold Shift for any angle.','sh.ortho',sh.ortho!==false)}${F.chk('Auto 3-way / 4-way switches when two or more switches share the same lights','sh.autoSw',sh.autoSw!==false)}${F.chk('Show grid on screen','sh.grid',sh.grid)}`}
 function evPane(){const e=S.p.ev,c=evCalc(e);
- return `<p class="empty" style="font-size:13px">Fill this in, then press Write to sheet. It updates the scope of work, the specifications block and the callouts.</p>
+ return `${S.p.kind==='ev'?psEvSteps():''}<p class="empty" style="font-size:13px">Fill this in, then press Write to sheet. It updates the scope of work, the specifications block and the callouts.</p>
  ${F.text('Charger make / model','e.charger',e.charger)}<div class="row">${F.num('Charger output (A)','e.amps',e.amps,1,6)}${F.num('Panel to EVSE (ft)','e.dist',e.dist,1,1)}</div><div class="row">${F.num('Breaker (A), blank = auto','e.brk',e.brk||'',5,0)}${F.sel('Wire size','e.wire',e.wire||'',[['','Auto (code min.)'],...AWG.slice(2).map(g=>[g,'#'+g])])}</div><div class="row">${F.num('Max voltage drop %, 0 = off','e.vdMax',e.vdMax??3,.5,0)}${F.sel('Conduit size','e.csize',e.csize||'',[['','Auto (smallest)'],...RACE.emt.s.map(([t])=>[t,t])])}</div>
  ${F.text('EVSE location (reads in scope)','e.loc',e.loc)}${F.text('Panel description','e.panel',e.panel)}
  <div class="row">${F.sel('Wiring method','e.method',e.method,[['emt','EMT + THHN'],['pvc','PVC Sch. 40 + THHN'],['mc','MC cable'],['nm','NM-B cable']])}${F.sel('Mounting','e.mount',e.mount,[['wall','Wall'],['pedestal','Pedestal']])}</div>
@@ -979,7 +979,7 @@ function evPane(){const e=S.p.ev,c=evCalc(e);
  ${F.chk('Load management device (EVEMS)','e.lmd',e.lmd)}${e.lmd?F.text('Device make / model','e.lmdName',e.lmdName||'','e.g. Tesla Neurio, DCC-12, Wallbox Power Boost'):''}
  <div class="res" id="evres">${evRes(c)}</div>
  <div class="acts"><button class="btn pri sm" data-act="evwrite">Write to sheet</button><button class="btn sm" data-act="evsyms">Add panel, EVSE, car</button><button class="btn sm" data-act="lc">Load calculation${S.p.lc&&S.p.lc.on?' (page 2 on)':''}</button><button class="btn sm" data-act="evcall">Add conduit callout</button>${e.lmd?'<button class="btn sm" data-act="evlmd">Add load management device</button>':''}</div>
- <p class="empty" style="font-size:12px">Breaker = output × 125%. Conductors per CEC 310.16 (75°C THHN and MC, 60°C NM-B), ground per 250.122, conduit fill per Chapter 9 at 40%. Check the result against the job before you submit.</p>`}
+ <p class="empty" style="font-size:12px">Breaker = output × 125%. Conductors per CEC 310.16 (75°C THHN and MC, 60°C NM-B), ground per 250.122, conduit fill per Chapter 9 at 40%. Check the result against the job before you submit.</p>${S.p.kind==='ev'?psEvInfo()+pvSpecPane():''}`}
 function evRes(c){return `<span>Breaker</span><b>${c.brk}A 2-pole${c.ob&&c.ob===c.brk?'':' (auto)'}</b>${c.brkLow?`<span class="warn">${c.ob}A breaker is too small for ${c.amps}A output (needs ${c.need.toFixed(0)}A). Using ${c.brk}A.</span>`:''}<span>Conductors</span><b>#${c.wire} Cu${c.wire!==c.minW?` (min. #${c.minW}${c.why==='vd'?', upsized for voltage drop':''})`:''}</b>${c.wireLow?`<span class="warn">#${c.ow} is below the code minimum #${c.minW} for a ${c.brk}A breaker. Using #${c.minW}.</span>`:''}<span>Equip. ground</span><b>#${c.g} Cu${c.gUp?' (250.122(B))':''}</b>${c.conduit?`<span>Conduit</span><b>${c.conduit}${c.csize&&c.csize===c.conduit?'':' (auto)'}, ${c.fillPct.toFixed(0)}% fill</b>`:''}${c.condLow?`<span class="warn">${c.csize} is too small for these wires (40% max fill). Using ${c.autoC}.</span>`:''}<span>Voltage drop</span><b>${c.vd.toFixed(2)}%${c.lim>0?` (limit ${c.lim}%)`:''}</b>${c.vd>3&&!(c.lim>0)?'<span class="warn">Over 3%: consider upsizing conductors.</span>':''}`}
 function takePane(){const counts={};S.p.items.filter(i=>i.t==='sym').forEach(i=>counts[i.k]=(counts[i.k]||0)+1);
  const legs=S.p.items.filter(i=>i.t==='wire'&&i.st!=='hr').length,hrs=S.p.items.filter(i=>i.t==='wire'&&i.st==='hr');
@@ -1050,7 +1050,7 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
   SYMS.filter(s=>counts[s.k]).forEach(s=>txt+=`${n++}. ${s.n}: ${counts[s.k]}\n`);
   try{await navigator.clipboard.writeText(txt);toast('Copied')}catch(_){toast('Copy is blocked here. Select the list and copy it manually.')}break}
  }});
-function ensureEvBlocks(){const has=t=>S.p.items.some(i=>i.tag===t);
+function ensureEvBlocks(){if(S.p.set&&S.p.set.cl&&S.p.set.cov&&S.p.set.one)return;const has=t=>S.p.items.some(i=>i.tag===t);
  if(!has('ev-scope'))addTo(S.p,{t:'note',tag:'ev-scope',x:40,y:48,w:430,fs:10,title:'Scope of work:',body:''});
  if(!has('ev-specs'))addTo(S.p,{t:'note',tag:'ev-specs',x:40,y:610,w:470,fs:8.5,title:'Electrical specifications:',body:''});
  if(!has('ev-code'))addTo(S.p,{t:'note',tag:'ev-code',x:520,y:48,w:300,fs:10,title:'Work to be done in accordance to:',body:'- 2025 California Residential Code\n- 2025 California Electrical Code (Article 625)'});}
