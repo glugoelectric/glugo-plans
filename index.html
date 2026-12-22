@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=35</script>
+<script>window.APP_VER=36</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=19"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=1"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
+<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=14"></script><script src="plan-set.js?v=20"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=2"></script><script src="menu.js?v=2"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=3"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -789,7 +789,7 @@ function draftPt(P,e){const m=magnet(P);if(m)return m;let Q=snapP(P);const d=S.d
   if(dx||dy){const ang=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4),c=Math.cos(ang),sn=Math.sin(ang);let len=dx*c+dy*sn;const st=step();if(st)len=Math.round(len/st)*st;Q={x:f2(a.x+c*len),y:f2(a.y+sn*len)}}}
  return Q}
 function finishDraft(){if(!S.draft)return;const d=S.draft;S.draft=null;
- if(d.t==='run'&&d.pts.length>1){snap();const kk=S.runKind||'conduit',it=addTo(S.p,{t:'run',kind:kk,pts:d.pts.map(q=>({x:q.x,y:q.y})),w:RUNK[kk].w,lab:''});S.sel=new Set([it.id]);S.actV=null;queueSave();renderPane();if(!SET.keep){setTool('select');return}}
+ if(d.t==='run'&&d.pts.length>1){snap();const kk=S.runKind||'conduit',it=addTo(S.p,{t:'run',kind:kk,pts:d.pts.map(q=>({x:q.x,y:q.y})),w:RUNK[kk].w,lab:''});S.sel=new Set([it.id]);S.actV=null;rsSync();queueSave();renderPane();if(!SET.keep){setTool('select');return}}
  hint()}
 function afterPlace(){if(!SET.keep)setTool('select')}
 
@@ -880,7 +880,7 @@ cv.addEventListener('pointermove',e=>{
   psFollow(drag,dx,dy);scheduleRender();return}
  if(drag&&drag.k==='handle'){const it=byId(drag.id);if(!it)return;const Ps=snapP(P);
   drag.moved=true;const tol=9*upx(),align=(Q,refs)=>{if(e.shiftKey)return Q;let x=Q.x,y=Q.y,bx=tol,by=tol;refs.forEach(r=>{if(!r)return;const ddx=Math.abs(r.x-Q.x),ddy=Math.abs(r.y-Q.y);if(ddx<bx){bx=ddx;x=r.x}if(ddy<by){by=ddy;y=r.y}});return {x,y}};
-  if(drag.h[0]==='v'&&it.pts){const i=+drag.h.slice(1);it.pts[i]=align(Ps,[it.pts[i-1],it.pts[i+1]]);if(it.auto===1)it.auto=2;S.actV=i;scheduleRender();return}
+  if(drag.h[0]==='v'&&it.pts){const i=+drag.h.slice(1);if(!drag.mates)drag.mates=rsMates(it,i);it.pts[i]=align(Ps,[it.pts[i-1],it.pts[i+1]]);drag.mates.forEach(([o,j])=>{o.pts[j]={...it.pts[i]};if(o.auto===1)o.auto=2});if(it.auto===1)it.auto=2;S.actV=i;scheduleRender();return}
   if(drag.h==='p1'||drag.h==='p2'){const other=drag.h==='p1'?{x:it.x2,y:it.y2}:{x:it.x1,y:it.y1},m=(it.t==='wall'||it.t==='line')?magnet(P,new Set([it.id])):null,Q=m&&!(m.x===other.x&&m.y===other.y)?m:align(Ps,[other]);if(drag.h==='p1'){it.x1=Q.x;it.y1=Q.y}else{it.x2=Q.x;it.y2=Q.y}}
   else if(drag.h==='bend'){const g=wireGeo(it);it.bend=Math.round((P.x-g.mid.x)*g.nx+(P.y-g.mid.y)*g.ny)}
   else if(drag.h==='a'||drag.h==='b'){const sy=nearestSym(P);it[drag.h]=sy?{id:sy.id}:{x:Ps.x,y:Ps.y}}
@@ -983,7 +983,7 @@ function selPane(){
  case 'line':o+=linePick(it)+F.num('Weight (pt)','w',it.w||1.2,.2,.2)+F.text('Label along line','lab',it.lab)+lenField(it)+F.acts([['towall','Turn into wall'],['torun','Make bendable conduit run']]);break;
  case 'run':{const L=it.pts.reduce((a,q,i)=>i?a+Math.hypot(q.x-it.pts[i-1].x,q.y-it.pts[i-1].y):0,0),av=S.actV!=null&&S.actV<it.pts.length;
   o+=`<p class="empty" style="font-size:12.5px">Drag a white dot to move a bend or end. Drag a yellow + to add a bend there. Tap a white dot, then delete it below. Bends line up straight with their neighbors.</p>`+F.sel('Type','kind',it.kind||'conduit',[['conduit','Conduit (gray)'],['mc','MC cable'],['nm','Non-metallic (NM) cable']])+F.text('Label along run','lab',it.lab,it.kind==='mc'?'e.g. 6/2 MC':it.kind==='nm'?'e.g. 12/2 NM-B':'e.g. 3/4" EMT')+F.sel('Corners','rad',it.rad==null?7:it.rad,[[7,'Bender bends (smooth)'],[12,'Wide sweep'],[0,'Sharp']])+`<div class="row">${F.num('Weight (pt)','w',it.w||2.2,.2,.4)}<label class="fld"><span>Drawn length</span><input value="${esc(ftIn(L))}" disabled></label></div>`
-   +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
+   +F.acts([['square','Make all corners square'],...(av&&it.pts.length>2?[['delv','Delete selected point']]:[]),...(av&&S.actV>0&&S.actV<it.pts.length-1?[['splitrun','Split here (MC / conduit)']]:[]),['revrun','Turn into separate lines']])+(av&&S.actV>0&&S.actV<it.pts.length-1&&(it.kind||'conduit')==='conduit'?F.acts([['cnpull','Pulling elbow here'],['cnbend','Bend here'],['cnauto','Auto']]):'')+rkHTML(it);break}
  case 'pvarr':o+=pvArrPane(it);break;case 'pvroof':case 'pvobs':case 'pveqp':case 'pvnote':case 'pvidx':case 'pvsite':o+=pvItemPane(it);break;
  case 'door':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°'],['flipd','Flip swing']]);break;
  case 'win':o+=`<div class="row">${F.num('Width (ft)','w',it.w,.5,1)}${F.num('Rotation°','r',it.r||0,90)}</div>`+F.acts([['rotR','↻ 90°']]);break;
@@ -1062,7 +1062,7 @@ function setField(e){const el=e.target,k=el.dataset.k;if(!k)return;let v=el.type
  if(k.startsWith('g.')){SET[k.slice(2)]=v;saveSet();render();return}
  if(k.startsWith('e.')){if(k==='e.fed'){psFed(v);return}S.p.ev[k.slice(2)]=k==='e.subLd'&&el.value===''?'':el.type==='number'?(parseFloat(v)||0):v;if(k==='e.lmd'){psLive();queueSave();renderPane();return}if(!focusSnap){snap();focusSnap=true}const r=document.getElementById('evres');if(r)r.innerHTML=evRes(evCalc(S.p.ev));psLive();queueSave();if(k==='e.method')renderPane();return}
  if(!focusSnap){snap();focusSnap=true}
- S.sel.forEach(id=>{const it=byId(id);if(!it)return;if((k==='lab'||k==='lfs')&&it.t!=='sym'&&S.sel.size>1)return;it[k]=v;if(k==='kind'&&it.t==='run')it.w=RUNK[v].w});render();queueSave();
+ S.sel.forEach(id=>{const it=byId(id);if(!it)return;if((k==='lab'||k==='lfs')&&it.t!=='sym'&&S.sel.size>1)return;it[k]=v;if(k==='kind'&&it.t==='run')it.w=RUNK[v].w});render();queueSave();if(k==='kind')rsSync();
  if(el.tagName==='SELECT'||el.type==='checkbox'){renderPane();focusSnap=false}}
 pane.addEventListener('input',setField);pane.addEventListener('input',e=>{if(e.target.id==='imgRotS'){const n=document.getElementById('imgRotN')||document.querySelector('#pane [data-k="r"][type="number"]');if(n)n.value=e.target.value}else if(e.target.id==='imgRotN'){const r=document.getElementById('imgRotS');if(r)r.value=e.target.value}});pane.addEventListener('change',e=>{if(e.target.dataset.swapsel&&e.target.value)swapTo(e.target.value)});pane.addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='checkbox')return;if(e.target.dataset.k==='sh.scale')render()});
 pane.addEventListener('focusout',()=>{focusSnap=false;if(S.tab==='take')return});
@@ -1071,7 +1071,7 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
  switch(a){
  case 'cnpull':case 'cnbend':case 'cnauto':{if(it&&it.t==='run'&&S.actV!=null){snap();if(a==='cnauto')delete it['cn'+S.actV];else it['cn'+S.actV]=a.slice(2);commit();}break}
  case 'runcopy':case 'rkcopyall':{const L=a==='runcopy'&&it?rkCalc(it).L:rkAll();try{await navigator.clipboard.writeText(`${S.p.name}\n`+rkText(L));toast('Copied')}catch(_){toast('Copy is blocked here.')}break}
- case 'rkdist':{if(it&&it.t==='run'){snap();S.p.ev.dist=Math.round(rkCalc(it).total);psLive();queueSave();renderPane();toast('EV worksheet run length set to '+S.p.ev.dist+' ft')}break}
+ case 'rkdist':{if(it&&it.t==='run'){snap();S.p.ev.dist=rsFull(it);psLive();queueSave();renderPane();toast('EV worksheet run length set to '+S.p.ev.dist+' ft')}break}
  case 'del':delSel();break;case 'dup':dupSel();break;case 'rotL':rotSel(-90);break;case 'rotR':rotSel(90);break;case 'rotH':matchHouse();break;
  case 'front':case 'back':{snap();const sel=S.p.items.filter(i=>S.sel.has(i.id)),rest=S.p.items.filter(i=>!S.sel.has(i.id));S.p.items=a==='front'?[...rest,...sel]:[...sel,...rest];commit();break}
  case 'flip':snap();it.bend=-it.bend;commit();break;case 'straight':snap();it.bend=0;commit();break;
@@ -1084,6 +1084,7 @@ pane.addEventListener('click',async e=>{const sw=e.target.closest('[data-swap]')
   if(!S.p.items.some(i=>i.tag==='ev-lmd'))addTo(S.p,{t:'callout',x:60,y:500,ax:x-12,ay:y,fs:8,s:'',tag:'ev-lmd'});writeEv(S.p,true);S.sel=new Set([l.id]);commit();toast('Load management device added next to the panel. Drag it where it goes.');break}
  case 'lc':lcModal();break;
  case 'square':{snap();const pt=it.pts;for(let i=1;i<pt.length;i++){const a=pt[i-1],b=pt[i];if(Math.abs(b.x-a.x)>=Math.abs(b.y-a.y))b.y=a.y;else b.x=a.x}commit();break}
+ case 'splitrun':{if(it&&it.t==='run'&&S.actV>0&&S.actV<it.pts.length-1)rsSplit(it,S.actV);break}
  case 'delv':{if(it.pts.length>2&&S.actV!=null){snap();it.pts.splice(S.actV,1);S.actV=null;commit()}break}
  case 'revrun':{snap();const pts=it.pts,nw=[];for(let i=1;i<pts.length;i++)nw.push(addTo(S.p,{t:'line',x1:pts[i-1].x,y1:pts[i-1].y,x2:pts[i].x,y2:pts[i].y,st:'conduit',w:1.8,lab:i===1?it.lab:''}));S.p.items=S.p.items.filter(i=>i!==it);S.sel=new Set(nw.map(i=>i.id));commit();break}
  case 'torun':{snap();const o2={t:'run',pts:[{x:it.x1,y:it.y1},{x:it.x2,y:it.y2}],w:2.2,lab:it.lab||''};Object.keys(it).forEach(k=>{if(k!=='id')delete it[k]});Object.assign(it,o2);commit();break}
@@ -1685,11 +1686,11 @@ function rkCorners(it){const P=it.pts,out=[],ppf=sc().ppf,walls=S.p.items.filter
       if(best){const dot=(best.x-p1.x)*(v.x-u.x)+(best.y-p1.y)*(v.y-u.y);auto=dot>0?'pull':'bend';why=dot>0?'outside corner of a wall':'inside corner';}}
     const o=it['cn'+i];out.push({i,deg,auto,why,type:o==='pull'||o==='bend'?o:auto,man:o==='pull'||o==='bend'});}
   return out;}
-function rkIsEv(it){if(S.p.kind!=='ev')return false;const E=rkEnds(it);if(E.evse)return true;return S.p.items.filter(i=>i.t==='run').length===1;}
+function rkIsEv(it){if(S.p.kind!=='ev')return false;const E=rkEnds(it);if(E.evse||rsPart(it))return true;return S.p.items.filter(i=>i.t==='run').length===1;}
 function rkCalc(it){const ppf=sc().ppf,nts=S.p.sheet.scale==='nts',SV=S.p.kind==='svc',e=SV?{amps:+it.amps||0,neutral:it.neu==='Yes',outdoor:it.loc==='out',method:it.kind==='mc'?'mc':'emt',vdMax:3,brk:'',wire:'',csize:'',dist:0}:(S.p.ev||{}),fdr=!SV&&it.fd?evFeed(S.p.ev||{}):null,ev=it.fd?false:SV?(+it.amps>0):rkIsEv(it);let c=!SV&&ev&&typeof evCalc==='function'?evCalc(e):null;if(fdr&&!fdr.big)c={wire:fdr.w,g:fdr.g,conduit:fdr.conduit};
   const kind=it.kind||'conduit',mat=c&&it.fd?fdr.m:kind==='mc'?'mc':kind==='nm'?'nm':(ev&&e.method==='pvc'?'pvc':(it.rmat||'emt'));
   const segs=[];for(let i=1;i<it.pts.length;i++)segs.push(Math.hypot(it.pts[i].x-it.pts[i-1].x,it.pts[i].y-it.pts[i-1].y)/ppf);
-  const dP=it.dropP==null||it.dropP===''?6:+it.dropP,dC=it.dropC==null||it.dropC===''?6:+it.dropC,mk=it.mk==null||it.mk===''?4:+it.mk;
+  const pt=rsPart(it),dP=it.dropP==null||it.dropP===''?(pt&&!pt.a?0:6):+it.dropP,dC=it.dropC==null||it.dropC===''?(pt&&!pt.z?0:6):+it.dropC,mk=it.mk==null||it.mk===''?4:+it.mk;
   let horiz=segs.reduce((a,b)=>a+b,0),src='drawing';if(nts){if(!SV&&ev&&+e.dist>0){horiz=Math.max(0,+e.dist-dP-dC);src='worksheet';}else src='nts';}
   const total=!SV&&nts&&ev&&+e.dist>0?+e.dist:horiz+dP+dC;if(SV&&ev){e.dist=Math.round(total);c=evCalc(e);}
   const cor=kind==='conduit'?rkCorners(it):[],out=c&&(ev||it.fd)?!!e.outdoor:(it.loc==='out');
@@ -1705,7 +1706,7 @@ function rkCalc(it){const ppf=sc().ppf,nts=S.p.sheet.scale==='nts',SV=S.p.kind==
   if(mat==='emt'||mat==='pvc'){const sticks=Math.ceil(total/10-1e-6);
     add(mat==='emt'?`EMT ${size}`:`PVC Sch 40 ${size}`,Math.round(total*12)/12,'ft');
     add(mat==='emt'?`EMT ${size} coupling, ${rt}`:`PVC ${size} coupling`,Math.max(0,sticks-1));
-    endFit('endP');endFit('endC');if(it.gb!=='No')add(`Grounding bushing ${size}`,1);
+    endFit('endP');endFit('endC');if(it.gb!=='No'&&(!pt||pt.a))add(`Grounding bushing ${size}`,1);
     const pulls=cor.filter(k=>k.type==='pull').length;add(mat==='emt'?`EMT pulling elbow 90° ${size} (${out?'compression, raintight':'set screw'})`:`PVC ${size} LB conduit body`,pulls);
     if(mat==='pvc'){const bends=cor.filter(k=>k.type==='bend').length+(dP>0?1:0)+(dC>0?1:0);add(`PVC ${size} 90° elbow`,bends);}
     const straps=pieces.reduce((a,l)=>a+(l<=6?1:2+Math.max(0,Math.ceil((l-6)/10-1e-6))),0);add(mat==='emt'?`1-hole strap EMT ${size}`:`PVC 2-hole strap ${size}`,straps);
@@ -1717,14 +1718,14 @@ const rkFt=x=>{const t=Math.round(x*12),f=Math.floor(t/12),i=t%12;return `${f}' 
 function rkHTML(it){if((it.kind||'conduit')==='nm')return '';const r=rkCalc(it),cn=r.cor;
   let o=`<h5>Materials for this run</h5>`;if(S.p.kind==='svc')o+=`<div class="row">${F.num('EV charger output (A)','amps',it.amps||'',1,0)}${F.sel('Neutral','neu',it.neu||'No',[['No','No (hardwired)'],['Yes','Yes (14-50)']])}</div>`+(r.c?`<p class="empty" style="font-size:12px">${r.c.brk}A breaker · #${r.c.wire} Cu · #${r.c.g} ground · VD ${r.c.vd.toFixed(1)}%</p>`:'');
   if(r.src==='nts')o+=`<p class="warn" style="font-size:12px">${S.p.kind==='svc'?'No scale yet — select the satellite photo and Calibrate it.':'Sheet is not to scale — type the run length in the EV worksheet (Panel to EVSE), or set a scale.'}</p>`;
-  o+=`<div class="row">${F.num('Drop at panel (ft)','dropP',it.dropP??6,.5,0)}${F.num('Riser at charger (ft)','dropC',it.dropC??6,.5,0)}</div><div class="row">${F.num('Extra wire each end (ft)','mk',it.mk??4,.5,0)}${(it.kind||'conduit')==='conduit'?F.sel('Conduit size','csz',it.csz||'',[['','Auto'+(r.c&&r.ev?' (worksheet)':' (3/4")')],...['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"'].map(x=>[x,x])]):''}</div>`;
-  if((it.kind||'conduit')==='conduit'){o+=`<div class="row">${F.sel('At the panel','endP',it.endP||'Connector',[['Connector','Connector'],['Nipple','Chase nipple + locknut']])}${F.sel('At the charger','endC',it.endC||'Connector',[['Connector','Connector'],['Nipple','Chase nipple + locknut']])}</div><div class="row">${F.sel('Grounding bushing in panel','gb',it.gb||'Yes',[['Yes','Yes'],['No','No']])}${(r.ev&&S.p.kind==='ev')?'':F.sel('Location','loc',it.loc||'in',[['in','Indoor (set screw)'],['out','Outdoor (raintight)']])}</div>`;
+  o+=`<div class="row">${F.num('Drop at panel (ft)','dropP',it.dropP??r.dP,.5,0)}${F.num('Riser at charger (ft)','dropC',it.dropC??r.dC,.5,0)}</div><div class="row">${F.num('Extra wire each end (ft)','mk',it.mk??4,.5,0)}${(it.kind||'conduit')==='conduit'?F.sel('Conduit size','csz',it.csz||'',[['','Auto'+(r.c&&r.ev?' (worksheet)':' (3/4")')],...['1/2"','3/4"','1"','1-1/4"','1-1/2"','2"'].map(x=>[x,x])]):''}</div>`;
+  if((it.kind||'conduit')==='conduit'){o+=`<div class="row">${F.sel('At the panel','endP',it.endP||'Connector',[['Connector','Connector'],['Nipple','Chase nipple + locknut']])}${F.sel('At the charger','endC',it.endC||'Connector',[['Connector','Connector'],['Nipple','Chase nipple + locknut']])}</div><div class="row">${rsPart(it)&&!rsPart(it).a?'':F.sel('Grounding bushing in panel','gb',it.gb||'Yes',[['Yes','Yes'],['No','No']])}${(r.ev&&S.p.kind==='ev')?'':F.sel('Location','loc',it.loc||'in',[['in','Indoor (set screw)'],['out','Outdoor (raintight)']])}</div>`;
     if(cn.length){o+=`<div class="take" style="margin:6px 0">`+cn.map(k=>`<div><span>Corner ${k.i} · ${k.deg}°${k.man?'':' <i style="color:#8a96a0">('+k.why+')</i>'}</span><b>${k.type==='pull'?'Pulling elbow':'Bend'}</b></div>`).join('')+`</div><p class="empty" style="font-size:12px">Tap a corner's white dot, then Pulling elbow here / Bend here below.</p>`;}
     o+=r.worst>360?`<p class="warn" style="font-size:12.5px">⚠ ${r.worst}° of bends between pull points — NEC 358.26 allows 360° max. Add a pulling elbow or a box.</p>`:`<p class="empty" style="font-size:12px">Bends between pull points: ${r.secs.map(x=>x+'°').join(' · ')} (max 360°).</p>`;}
   o+=`<p style="font-size:12.5px;margin:6px 0">Run: <b>${rkFt(r.total)}</b> = ${r.src==='worksheet'?'worksheet length':`${rkFt(r.horiz)} drawn`} ${r.src==='worksheet'?'':`+ ${rkFt(r.dP)} drop + ${rkFt(r.dC)} riser`}${r.out?' · outdoor':''}</p>`;
   o+=`<div class="take">`+r.L.map(x=>`<div><span>${esc(x.n)}</span><b>${x.u==='ft'?rkFt(x.q):x.q}</b></div>`).join('')+`</div>`;
   if(r.ev&&r.c&&S.p.kind!=='svc')o+=`<p class="empty" style="font-size:12px">Wire from the EV worksheet: #${r.c.wire} Cu + #${r.c.g} ground, run + ${r.mk}' each end.</p>`;
-  o+=F.acts([['runcopy','Copy this list'],...(r.ev&&!r.nts&&S.p.kind!=='svc'?[['rkdist','Use '+Math.round(r.total)+' ft in EV worksheet']]:[])]);return o;}
+  o+=F.acts([['runcopy','Copy this list'],...(r.ev&&!r.nts&&S.p.kind!=='svc'?[['rkdist','Use '+rsFull(it)+' ft in EV worksheet']]:[])]);return o;}
 window.rkSvc=()=>!!(S.p&&S.p.kind==='svc');
 function rkAll(){const m=new Map();S.p.items.filter(i=>i.t==='run'&&(i.kind||'conduit')!=='nm').forEach(it=>rkCalc(it).L.forEach(x=>{const k=x.n+'|'+x.u;const e=m.get(k)||{...x,q:0};e.q+=x.q;m.set(k,e);}));return [...m.values()];}
 function rkText(L){return L.map((x,j)=>`${j+1}. ${x.n}: ${x.u==='ft'?rkFt(x.q):x.q}`).join('\n');}
