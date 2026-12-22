@@ -553,6 +553,11 @@ function legendSVG(it,ex){
   o+=TX(r.n,x+col*cw+52,cy+2.6*lk,7*lk,'start')});
  if(!rows.length)o+=TX('Symbols you place appear here',x+w/2,y+36,7);
  return o+'</g>'}
+// logo and signature at their true proportions (the PDF maker stretches a picture to fill its box)
+const IMG_AR=new Map();
+function fitImg(src,x,y,w,h){const ar=IMG_AR.get(src);if(ar){const k=Math.min(w/ar,h),iw=k*ar;x+=(w-iw)/2;y+=(h-k)/2;w=iw;h=k}
+ else if(ar===undefined){IMG_AR.set(src,0);const im=new Image();im.onload=()=>{IMG_AR.set(src,im.naturalWidth/im.naturalHeight||1);if(S.p)render()};im.src=src}
+ return `<image x="${f2(x)}" y="${f2(y)}" width="${f2(w)}" height="${f2(h)}" preserveAspectRatio="xMidYMid meet" href="${src}" xlink:href="${src}"/>`}
 function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{title:opt.title}:{},opt.no?{no:opt.no}:{}),x=DX2,w=TBW,xc=x+w/2,total=H-2*M,
  lab=(t,y)=>`<text x="${x+8}" y="${y}" font-size="6.5" fill="#444" letter-spacing=".6" stroke="none">${esc(t)}</text>`,
  hl=y=>`<path d="M${x},${f2(y)}H${x+w}" stroke="#000" stroke-width=".8"/>`;if(opt.title)ex=true;let zones='';const Z=(y0,h,k,xx=x,ww=w)=>{zones+=`<rect data-tb="${k}" x="${xx}" y="${f2(y0)}" width="${ww}" height="${f2(h)}" fill="transparent" style="cursor:pointer"><title>Tap to edit</title></rect>`};
@@ -563,14 +568,14 @@ function titleBlock(ex,opt={}){const sh=Object.assign({},S.p.sheet,opt.title?{ti
   if(sh.stampLabel)o+=TX(sh.stampLabel,xc,M+14,7.5,'middle',1);if(!ex)Z(M,stamp,'stamp');y+=stamp;o+=hl(y)}
  o+=TX('CONTRACTOR',xc,y+17,10,'middle',1)+`<path d="M${x+40},${y+20}H${x+w-40}" stroke="#000" stroke-width=".6"/>`+TX(SET.company,xc,y+37,Math.min(12.5*TBK(),15),'middle',1);
  [SET.addr1,SET.addr2,SET.phone,SET.email].forEach((t,i)=>o+=TX(t,xc,y+52+i*Math.min(12*TBK(),13),Math.min(8.5*TBK(),11)));if(!ex)Z(y,SEC.con,'company');y+=SEC.con;
- if(logoH>=40){o+=hl(y);if(SET.logo)o+=`<image x="${x+12}" y="${y+6}" width="${w-24}" height="${logoH-12}" preserveAspectRatio="xMidYMid meet" href="${SET.logo}" xlink:href="${SET.logo}"/>`;else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
+ if(logoH>=40){o+=hl(y);if(SET.logo)o+=fitImg(SET.logo,x+12,y+6,w-24,logoH-12);else o+=TX(SET.company,xc,y+logoH/2+5,15,'middle',1)}
  if(!ex&&logoH>=40)Z(y,logoH,'logo');y+=logoH;o+=hl(y);
  const lic=String(SET.license||'').split('\n');lic.forEach((t,i)=>o+=TX(t,xc,y+23-(lic.length-1)*6+i*12,Math.min(9.5*TBK(),11.5)));if(!ex)Z(y,SEC.lic,'license');y+=SEC.lic;o+=hl(y);
  o+=lab('PROJECT NAME',y+14);wrap(sh.pname,Math.round(30/TBK())).slice(0,2).forEach((t,i)=>o+=TX(t,xc,y+31+i*14,Math.min(11*TBK(),14),'middle',1));
  o+=lab('PROPERTY ADDRESS',y+66);wrap(sh.addr,Math.round(32/TBK())).slice(0,3).forEach((t,i)=>o+=TX(t,xc,y+81+i*Math.min(12.5*TBK(),14),Math.min(9.5*TBK(),12.5)));if(!sh.addr&&!ex)o+=`<text x="${xc}" y="${y+90}" font-size="7.5" fill="#9aa6af" text-anchor="middle">Tap to add address</text>`;if(!ex){Z(y,56,'pname');Z(y+56,SEC.proj-56,'addr')}y+=SEC.proj;o+=hl(y);
  o+=lab('SHEET TITLE',y+13);o+=TX(wrap(sh.title,Math.round(30/TBK()))[0]||'',xc,y+30,Math.min(10.5*TBK(),13),'middle',1);o+=lab('DATE',y+47)+TX(sh.date,xc,y+59,Math.min(9*TBK(),11));if(!ex){Z(y,38,'title');Z(y+38,SEC.sheet-38,'date')}y+=SEC.sheet;o+=hl(y);
  o+=lab('PREPARED BY',y+14)+TX(SET.prepared,xc,y+31,Math.min(10.5*TBK(),13),'middle',1);
- if(SET.sig)o+=`<image x="${x+30}" y="${y+36}" width="${w-60}" height="46" preserveAspectRatio="xMidYMid meet" href="${SET.sig}" xlink:href="${SET.sig}"/>`;
+ if(SET.sig)o+=fitImg(SET.sig,x+30,y+36,w-60,46);
  if(sh.sigLine!==false)o+=`<path d="M${x+22},${y+84}H${x+w-22}" stroke="#000" stroke-width=".6"/><text x="${xc}" y="${y+92}" font-size="5.5" fill="#444" text-anchor="middle" letter-spacing=".6">SIGNATURE</text>`;
  if(!ex)Z(y,SEC.prep,'sig');y+=SEC.prep;
  if(SEC.disc){o+=hl(y);{const dk=Math.min(TBK(),1.25),dl=wrap(SET.disclaimer,Math.round(46/dk));dl.slice(0,Math.floor(48/(9*dk))).forEach((t,i)=>o+=TX(t,xc,y+15+i*9*dk,7*dk))}if(!ex)Z(y,SEC.disc,'disclaimer');y+=SEC.disc}
