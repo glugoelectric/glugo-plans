@@ -25,7 +25,6 @@ function svList(){const kd=S.p.kind,G=[];
    {k:'sound',t:'Roof is sound',d:'No damage, sag, leaks or cut framing.',ph:1,get:()=>!!saCk('sound'),set:on=>{v.ck={...(v.ck||{}),sound:on?1:0}}},
    {k:'co',t:'Smoke and CO alarms are there and working',get:()=>!!saCk('co'),set:on=>{v.ck={...(v.ck||{}),co:on?1:0}}}]],
   ['Power company and city',[
-   {k:'ail',t:'Available fault current',d:`Ask ${v.util==='other'?'the power company':v.util} for this address.`,f:()=>svSel('pv.ail',svNames('ail'),v.ail,'Fault current'),done:()=>!!String(v.ail||'').trim()},
    ...(mid?[{k:'ring',t:'Solar meter socket they accept',d:'100 A? Ring or ringless? Bypass or not?'}]:[]),
    {k:'form',t:"City's own forms filled out",d:v.jur==='City of Modesto'?'Modesto has two: Eligibility and Structural Criteria.':'Ask the city which solar forms they want.'},
    {k:'spec',t:'Spec sheets added',d:sp().length?'Missing: '+sp().join(', '):'All added.',auto:1,done:()=>!sp().length}]])}
@@ -37,7 +36,7 @@ function svList(){const kd=S.p.kind,G=[];
    {k:'spot',t:'Where the charger goes',d:'And where the car parks and the charge port is.',ph:1,c:'The spot where you want the charger'},
    {k:'path',t:'Path from the panel to the charger',d:'Attic, crawlspace, garage or outside wall. Measure it.',ph:1,c:'The path from the panel to that spot'},
    {k:'sub',t:'Sub panel, if the charger feeds from it',d:'Label, breakers and the feeder breaker size.',ph:1}]],
-  ['Power company and city',[{k:'ail',t:'Available fault current, if the city asks'},{k:'form',t:"City's own forms filled out"}]]);
+  ['Power company and city',[{k:'form',t:"City's own forms filled out"}]]);
  else if(kd==='pge'||kd==='svc')G.push(['Existing service',[...svPanelItems(false),
    {k:'mtr',t:'Meter number',ph:1,c:'Your electric meter, with the number showing'},
    {k:'feed',t:'How the service comes in',d:'Overhead: the pole and the weatherhead. Underground: the box and the riser.',ph:1,c:'Where the wires reach the house, and the nearest power pole'}]],
