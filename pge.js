@@ -11,7 +11,7 @@ function pgTexts(){const v=pgD(),A=v.amps?v.amps+'A ':'',a=pgSrc(),b=pgEnd(),ft=
  'pg-src':oh?'(E) PG&E utility pole'+(v.pole?`\nPole no. ${v.pole}`:''):'(E) PG&E underground box'+(v.pole?`\nBox no. ${v.pole}`:''),
  'pg-drop':(oh?'(E) overhead service drop':'(E) underground service')+(ft?`,\napprox. ${ft} feet`:''),
  'pg-mast':'(E) service mast (weatherhead)',
- 'pg-new':`(N) ${v.newA?v.newA+'A ':''}main panel and electric meter,\nproposed location`,
+ 'pg-new':`(N) ${v.newA?v.newA+'A ':''}main panel and electric meter,\nproposed location${ppOn()?', see '+ppNo():''}`,
  'pg-note':[`1. Existing service: ${v.amps?v.amps+'A, ':''}${v.volt}, ${oh?'overhead':'underground'}.`,up||v.move==='1'?`2. Proposed: ${up?`${v.newA}A main panel`:'relocate the main panel'}${v.move==='1'?up?' at a new location, as shown':', as shown':', same location'}.`:'2. No change to the meter location.','3. Meter locations are subject to PG&E approval.','4. (E) existing, (N) new. Contractor to field verify.',...(v.work?['5. '+v.work]:[])].join('\n')}}
 /* labels, the service line and the notes follow what is on the drawing */
 function pgSync(){if(!pgIs())return;const a=pgSrc(),b=pgEnd(),l=pgTag('pg-drop-l'),n=pgSym('panelN');if(l&&a&&b)Object.assign(l,{x1:a.x,y1:a.y,x2:b.x,y2:b.y});const T=pgTexts();if(!pgTag('pg-new')&&n)delete T['pg-new'];
@@ -62,9 +62,10 @@ function pgPane(){const v=pgD(),I=S.p.items,B=(a,l,c='')=>`<button class="btn sm
  ${nR?`<div class="acts" style="justify-content:center;margin:8px 0">${B('out','More room around')}${B('in','Closer')}</div>`:''}${est.length?'<p class="warn" style="font-size:12.5px">What says estimated is only a first guess. Drag it to its real place, then tap its own Confirm. That clears its red note on the sheet.</p>':''}
  <h5>Existing service</h5><div class="row">${sel('How it comes in','svc',[['oh','Overhead, from a pole'],['ug','Underground']])}${sel('Main panel','amps',A('Not shown'))}</div><div class="row">${txt(pgOh()?'Pole number':'Box number','pole','optional')}${txt('Meter number','meter','optional')}</div>
  <h5>Proposed work</h5><div class="row">${sel('New main panel','newA',A('No change'))}${sel('Location','move',[['','Same place'],['1','New place']])}</div>${txt('Extra note','work','optional, e.g. New EV charger, 48 A')}
+ ${ppPane()}
  <h5>Add to the plan</h5><div class="acts">${B('gasm','Gas meter')}${B('hydr','Fire hydrant')}${B('pvroof','Building')}${B('tree','Tree')}</div><p class="empty" style="font-size:12.5px">PG&amp;E asks for fire hydrants and the gas meter. Add them, then drag each one to its place.</p>
  <div class="acts" style="justify-content:center;margin-top:10px">${B('prev','Preview',' pri')}</div>`}
-function pgAct(a){if(a==='start')return psStart();if(a==='lines')return pvHouse();if(a==='xr')return xrToggle();if(a==='out')return pgZoom(1);if(a==='in')return pgZoom(-1);if(a==='place'){snap();pgPlace();renderPane();return}if(a==='prev')return openPreview();
+function pgAct(a){if(a==='start')return psStart();if(a==='lines')return pvHouse();if(a==='xr')return xrToggle();if(a==='ppnew')return ppNew();if(a==='ppopen')return ppOpen(ppD().id);if(a==='ppdel'){const q=ppD();if(!confirm('Take page 2 out of this PDF? The panel setup stays in Projects.'))return;q.ref=q.pa=q.pb=null;q.id='';pgSync();commit();renderPane();return}if(a==='out')return pgZoom(1);if(a==='in')return pgZoom(-1);if(a==='place'){snap();pgPlace();renderPane();return}if(a==='prev')return openPreview();
  if(a.startsWith('ok-')){const q=pgSym(a.slice(3));if(!q)return;snap();delete q.est;delete q.gx;delete q.gy;commit();renderPane();return}
  snap();const V=S.view,x=f2(Math.max(M+60,Math.min(DX2-60,V.x+V.w/2))),y=f2(Math.max(M+60,Math.min(H-M-60,V.y+V.h/2)));const o=a==='pvroof'?addTo(S.p,{t:'pvroof',x,y,w:16,d:12,r:houseAng()||0,sh:'gable',rsb:0,pL:0,pR:0}):addTo(S.p,{t:'sym',k:a,x,y,r:0,sz:1,lab:''});S.sel=new Set([o.id]);commit();toast('Drag it to its place.')}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pg]');if(b&&pgIs())pgAct(b.dataset.pg)});

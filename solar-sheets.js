@@ -18,7 +18,7 @@ async function pvPut(data,w,h,k){const ref={k:k||'pic'+Date.now().toString(36)+M
 async function pvUp(ref){if(ref.a||typeof CLOUD==='undefined'||!CLOUD.assets||!CLOUD.ok)return;try{const d=PVP.mem.get(ref.k)||await pvDbGet(ref.k);if(!d)return;const r=await CLOUD.assets.upload(dataURLtoBlob(d));ref.a=r.id;queueSave()}catch(e){console.warn('picture upload',e)}}
 async function pvLoad(ref){if(!ref||!ref.k)return '';if(PVP.mem.has(ref.k))return PVP.mem.get(ref.k);if(PVP.busy.has(ref.k))return PVP.busy.get(ref.k);
  const j=(async()=>{let d=await pvDbGet(ref.k);if(!d&&ref.a){try{const r=await fetch('/_blob/'+ref.a);if(r.ok){d=await blobToData(await r.blob());pvDbPut(ref.k,d)}}catch(e){}}if(d)PVP.mem.set(ref.k,d);PVP.busy.delete(ref.k);return d||''})();PVP.busy.set(ref.k,j);return j}
-const pvRefs=p=>{p=p||S.p;const v=(p.kind==='pv'?p.pv:p.set)||{};return [v.vic,v.sat,...(p===S.p&&p.kind==='ev'?[psPhoto()]:[v.cph]),...(v.specs||[]).flatMap(s=>s.pg||[])].filter(r=>r&&r.k)};
+const pvRefs=p=>{p=p||S.p;const v=(p.kind==='pv'?p.pv:p.set)||{};return [v.vic,v.sat,...(p.pge&&p.pge.pp?[p.pge.pp.ref,p.pge.pp.pa,p.pge.pp.pb].filter((r,i,a)=>r&&a.findIndex(z=>z&&z.k===r.k)===i):[]),...(p===S.p&&p.kind==='ev'?[psPhoto()]:[v.cph]),...(v.specs||[]).flatMap(s=>s.pg||[])].filter(r=>r&&r.k)};
 let pvTried='';
 async function pvReady(){if((pvIs()||(psKind()&&psD().cov))&&psAddr()&&!(pvM().vic&&pvM().sat)&&pvTried!==S.p.id+psAddr()){pvTried=S.p.id+psAddr();await pvMaps(1)}await Promise.all(pvRefs().map(pvLoad));pvRefs().forEach(pvUp)}
 /* project files carry their pictures along */

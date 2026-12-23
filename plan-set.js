@@ -3,7 +3,7 @@
 const psDef=()=>({cov:0,one:0,info:0,cph:null,specs:[],owner:'',apn:'',jur:'',util:'PG&E',ptype:'Single family residence',constr:'V-B',occ:'R-3 / U',stories:'1',scope:'',vic:null,sat:null});
 function psD(p){p=p||S.p;if(!p.set)p.set=psDef();else{const d=psDef();for(const k in d)if(p.set[k]===undefined)p.set[k]=d[k]}return p.set}
 const psKind=()=>S.p&&(S.p.kind==='ev'||S.p.kind==='plan'||S.p.kind==='pge');
-const psOn=()=>psKind()&&!!S.p.set&&(!!S.p.set.cov||(S.p.kind==='ev'&&(!!S.p.set.one||!!S.p.set.info))||(S.p.set.specs||[]).length>0);
+const psOn=()=>psKind()&&!!S.p.set&&(!!S.p.set.cov||(S.p.kind==='ev'&&(!!S.p.set.one||!!S.p.set.info))||(S.p.set.specs||[]).length>0||ppOn());
 const pvM=()=>S.p.kind==='pv'?pvD():psD();
 const pvGr=()=>pvIs()||psOn();
 const psAddr=()=>String(S.p.sheet.addr||'').split('\n').map(t=>t.trim()).filter(Boolean).join(', ');
@@ -147,7 +147,7 @@ function psLc(){if(!S.p||S.p.kind!=='ev'||!(S.p.set&&S.p.set.cl))return;const L=
 function lcGuard(go){psLc();if(S.p.kind!=='ev'||!(S.p.lc&&S.p.lc.on)||lcFilled()){go();return}const m=document.getElementById('modal');
  m.innerHTML=`<div class="dlg" role="dialog" aria-label="Load calculation" style="width:min(440px,100%)"><header><button class="btn sm" data-lg="x" aria-label="Close">✕</button><h2>Load calculation not filled in</h2><span style="width:34px"></span></header><div class="gen"><p style="margin:0">The square feet of the house is blank, so the load calculation page is not complete.</p></div><footer style="justify-content:center;flex-wrap:wrap"><button class="btn pri" data-lg="fill">Fill it in</button><button class="btn" data-lg="off">Leave the page out</button><button class="btn" data-lg="go">Export anyway</button></footer></div>`;m.hidden=false;
  m.querySelector('.dlg').onclick=e=>{const b=e.target.closest('[data-lg]');if(!b)return;m.hidden=true;const k=b.dataset.lg;if(k==='x')return;if(k==='fill'){document.getElementById('pv').hidden=true;lcModal();return}if(k==='off'){S.p.lc.on=false;psLive();queueSave();renderPane()}go()}}
-function psPages(){psLc();const v=psD();S._paper=S.p.sheet.paper;try{return [...(v.cov?[psCover()]:[]),sheetSVG(true),...(S.p.kind==='ev'&&v.one?[psOne()]:[]),...(S.p.lc&&S.p.lc.on?[loadSheetSVG(true)]:[]),...(S.p.kind==='ev'&&v.info?[psCharger()]:[]),...pvSpecSheets().map((q,i)=>psSpecPg(q,i+1+(S.p.kind==='ev'&&v.info?1:0)))].map(wrapPaper)}finally{S._paper=null}}
+function psPages(){psLc();const v=psD();S._paper=S.p.sheet.paper;try{return [...(v.cov?[psCover()]:[]),sheetSVG(true),...(ppOn()?[ppSheet()]:[]),...(S.p.kind==='ev'&&v.one?[psOne()]:[]),...(S.p.lc&&S.p.lc.on?[loadSheetSVG(true)]:[]),...(S.p.kind==='ev'&&v.info?[psCharger()]:[]),...pvSpecSheets().map((q,i)=>psSpecPg(q,i+1+(S.p.kind==='ev'&&v.info?1:0)))].map(wrapPaper)}finally{S._paper=null}}
 const setPages=()=>pvIs()?pvPages():psOn()?psPages():null;
 
 /* ---------- plan set fields in the Sheet tab ---------- */
