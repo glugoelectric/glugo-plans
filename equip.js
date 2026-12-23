@@ -30,6 +30,7 @@ const EQ={
  pitch:['Flat','2/12','3/12','4/12','5/12','6/12','7/12','8/12','9/12','10/12','12/12'],
  rafter:['2x4','2x4 truss','2x6','2x6 truss','2x8','2x10'],rspc:['12 in','16 in','24 in','32 in'],rspan:['6 ft','8 ft','10 ft','11 ft','12 ft','14 ft','16 ft'],
  mspc:['24 in','32 in','48 in','64 in','72 in'],lag:['5/16 x 3 in','5/16 x 3-1/2 in','5/16 x 4 in','5/16 x 4-1/2 in'],gap:['3 in','4 in','5 in','6 in'],fire:['Class A, Type 1','Class A, Type 2'],
+ ail:['10,000 A','14,000 A','22,000 A','25,000 A','42,000 A'],
  jur:['City of San Jose','City of Sunnyvale','City of Santa Clara','City of Cupertino','City of Campbell','City of Saratoga','City of Los Gatos','City of Milpitas','City of Fremont','City of Mountain View','City of Palo Alto','City of Tracy','City of Manteca','City of Modesto','City of Stockton','City of Turlock','Santa Clara County','San Joaquin County','Stanislaus County']};
 EQ.jur[6]='Town of Los Gatos';
 const ADD='__add',TXT='__txt';
