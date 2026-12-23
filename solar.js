@@ -28,7 +28,7 @@ function pvCalc(p){p=p||S.p;const v=pvD(p),n=pvN(p),per=Math.max(1,+v.perBr||1),
  const sizes=[];{let left=n,k=ck;while(k>0){const t=Math.ceil(left/k);sizes.push(t);left-=t;k--}}
  const mx=Math.max(0,...sizes),brI=mx*A,brReq=brI*1.25,amb=pvAmb(+v.hiC||30),ccc=2*ck,adj=pvAdj(ccc),brDer=(PVA90[v.brW]||40)*amb*adj,brCap=Math.min(brDer,A75[v.brW]||35);
  const out=n*A,req=out*1.25,brk=STD.find(s=>s>=req)||200;
- const minW=AWG.find(g=>PVA90[g]&&A75[g]>=req&&PVA90[g]*amb>=out&&brk<=nextStd(Math.min(A75[g],PVA90[g]*amb))&&(!CAP[g]||brk<=CAP[g]))||'2/0',ow=v.outW&&AWG.indexOf(v.outW)>=AWG.indexOf(minW)?v.outW:minW,g=egc(brk);
+ const minW=AWG.find(g=>PVA90[g]&&A75[g]>=req&&PVA90[g]*amb>=out&&brk<=nextStd(Math.min(A75[g],PVA90[g]*amb))&&(!CAP[g]||brk<=CAP[g]))||'2/0',ow=v.outW&&AWG.indexOf(v.outW)>=AWG.indexOf(minW)?v.outW:minW,g=(()=>{const e=egc(brk),n=CM[e]*CM[ow]/CM[minW];return ow===minW||!n?e:AWG.find(w=>CM[w]>=n*.999&&AWG.indexOf(w)>=AWG.indexOf(e))||ow})(); /* larger wire, larger ground: CEC 250.122(B) */
  const cond=(num,w,gr)=>{const a=num*(AREA[w]||.02)+AREA[gr],r=RACE.emt.s.slice(1).find(x=>x[1]>=a);return {size:r?r[0]:'larger',fill:r?a/(r[1]/.4)*100:0}};
  const c1=cond(2*ck,v.brW,egc(20)),c2=cond(3,ow,g),vd=(i,l,w)=>2*12.9*i*l/CM[w]/240*100,vd1=vd(brI,+v.run||0,v.brW),vd2=vd(out,+v.run2||0,ow);
  const bus=+v.mspBus||0,main=v.ic==='derate'?+v.newMain||0:+v.mspMain||0,lim=bus*1.2,known=bus>0&&main>0,busOk=v.ic==='tap'||!known||main+req<=lim;
