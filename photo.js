@@ -19,3 +19,5 @@ document.addEventListener('DOMContentLoaded',()=>{const z=document.querySelector
  /* a copied group of panels gets the next array number */
  window.dupSel=o=>{const had=new Set(S.p?S.p.items.map(i=>i.id):[]);d0(o);if(!S.p)return;let ch=0;S.p.items.forEach(i=>{if(had.has(i.id)||i.t!=='pvarr'||i.ex==='1'||!/^array \d+$/i.test(i.lab||''))return;const n=Math.max(0,...S.p.items.filter(q=>q!==i&&q.t==='pvarr').map(q=>+((q.lab||'').match(/^array (\d+)$/i)||[])[1]||0));i.lab='Array '+(n+1);ch=1});if(ch){render();queueSave();renderPane()}};
  xrBtn()});
+/* a solar plan that still has the plain outline is offered the laser roof, once each time it opens */
+document.addEventListener('DOMContentLoaded',()=>{const seen={};setInterval(()=>{if(!S.p||seen[S.p.id]||!pvIs()||!document.getElementById('modal').hidden)return;const R=S.p.items.filter(i=>i.t==='pvroof');if(!R.length||!psAddr())return;seen[S.p.id]=1;if(!R.some(i=>i.net))rsToast('This roof is only the plain outline.','Get the real roof',()=>pvHouse())},1500)});
