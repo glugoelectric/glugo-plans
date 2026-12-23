@@ -26,7 +26,7 @@ const EQ={
  disc:[['Eaton DG222URB','60 A'],['Square D DU222RB','60 A'],['Siemens LNF222RA','60 A'],['Eaton DG221URB','30 A'],['Square D DU221RB','30 A'],['Eaton DG223URB','100 A'],['Square D DU223RB','100 A']],
  gms:[],
  rack:['IronRidge XR10','IronRidge XR100','Unirac SolarMount','SnapNrack Ultra Rail UR-40','SnapNrack Ultra Rail UR-60','EcoFasten ClickFit','K2 Systems CrossRail 44-X'],
- mount:['IronRidge FlashFoot2','IronRidge HUG','Unirac FlashLoc','EcoFasten GreenFasten GF1','S-5! ProteaBracket'],
+ mount:['IronRidge Comp Shingle Flashing FLSH-01-B1-US','IronRidge FlashFoot2','IronRidge HUG','Unirac FlashLoc','EcoFasten GreenFasten GF1','S-5! ProteaBracket'],
  pitch:['Flat','2/12','3/12','4/12','5/12','6/12','7/12','8/12','9/12','10/12','12/12'],
  rafter:['2x4','2x4 truss','2x6','2x6 truss','2x8','2x10'],rspc:['12 in','16 in','24 in','32 in'],rspan:['6 ft','8 ft','10 ft','11 ft','12 ft','14 ft','16 ft'],
  mspc:['24 in','32 in','48 in','64 in','72 in'],lag:['5/16 x 3 in','5/16 x 3-1/2 in','5/16 x 4 in','5/16 x 4-1/2 in'],gap:['3 in','4 in','5 in','6 in'],fire:['Class A, Type 1','Class A, Type 2'],

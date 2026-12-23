@@ -2,6 +2,7 @@
 /* GLugo Plans – solar numbers that fill themselves in: ridge setback, yearly production, array names, wind speed, usual racking. A number he types himself is never changed. */
 const SA_WIND={'City of San Jose':95,'City of Stockton':95,'City of Turlock':95,'City of Tracy':93}; /* published by each city for homes (2025-2026) */
 const SA_USE=['comb','rackN','mount','mspc','lag','gap','fireR','discN'],SA_NAME={comb:'combiner',rackN:'racking',mount:'roof attachment',mspc:'attachment spacing',lag:'lag screw',gap:'gap',fireR:'fire classification',discN:'disconnect'};
+const SA_STD={mount:'IronRidge Comp Shingle Flashing FLSH-01-B1-US',lag:'5/16 x 4 in'}; /* his usual roof attachment for shingles, and its lag screw */
 const saDay=[17,47,75,105,135,162,198,228,258,288,318,344],saLen=[31,28,31,30,31,30,31,31,30,31,30,31];
 /* kWh a year from 1 kW of panels. sun: average kWh/m2 a day flat, by month. tilt from flat, az compass degrees. */
 function saYield(lat,sun,tmp,tilt,az,tc){const R=Math.PI/180,L=lat*R,B=tilt*R,G=(az-180)*R;let tot=0;for(let m=0;m<12;m++){const n=saDay[m],d=23.45*R*Math.sin(R*360*(284+n)/365),ws=Math.acos(Math.max(-1,Math.min(1,-Math.tan(L)*Math.tan(d)))),H0=24/Math.PI*1.367*(1+.033*Math.cos(R*360*n/365))*(Math.cos(L)*Math.cos(d)*Math.sin(ws)+ws*Math.sin(L)*Math.sin(d)),K=Math.max(.2,Math.min(.8,sun[m]/H0)),Kd=ws<81.4*R?1.391-3.56*K+4.189*K*K-2.137*K**3:1.311-3.022*K+3.427*K*K-1.821*K**3,a=.409+.5016*Math.sin(ws-60*R),b=.6609-.4767*Math.sin(ws-60*R);
@@ -26,14 +27,14 @@ function saSync(){if(!pvIs())return false;const v=pvD();let ch=false;const c=pvC
  {const A=pvArrays(),seen=new Set(),num=s=>{const m=String(s||'').trim().match(/^array\s*(\d+)$/i);return m?+m[1]:null},used=new Set(A.map(a=>num(a.lab)).filter(n=>n!=null));A.forEach(a=>{const n=num(a.lab);if(n==null)return;if(seen.has(n)){let k=1;while(used.has(k))k++;a.lab='Array '+k;used.add(k);seen.add(k);ch=true}else seen.add(n)})}
  {const p=saProd();if(p&&(String(v.prod??'').trim()===''||+v.prod===+v.prodA)&&+v.prod!==p){v.prod=v.prodA=p;ch=true}}
  {const w=SA_WIND[v.jur],now=String(v.wind??'').trim();if((now===''||now===String(v.windA||''))&&now!==String(w||'')&&(w||v.windA)){v.wind=w?String(w):'';v.windA=v.wind;ch=true}}
- if(S.p.items.some(i=>i.t==='pvroof')){const put=(k,x)=>{const n=String(v[k]??'').trim(),a=String(v[k+'A']??'');if(x&&(n===''||(a&&n===a))&&n!==x){v[k]=v[k+'A']=x;ch=true}};put('rspc','24 in');if(String(v.rspc)==='24 in')put('rafter','2x4 truss');put('rspan',saSpan())}
+ if(S.p.items.some(i=>i.t==='pvroof')){const put=(k,x)=>{const n=String(v[k]??'').trim(),a=String(v[k+'A']??'');if(x&&(n===''||(a&&n===a))&&n!==x){v[k]=v[k+'A']=x;ch=true}};put('rspc','24 in');if(String(v.rspc)==='24 in')put('rafter','2x4 truss');put('rspan',saSpan());if(v.roof==='Composition shingle'){put('mount',SA_STD.mount);if(v.mount===SA_STD.mount)put('lag',SA_STD.lag)}}
  S.p.items.forEach(i=>{if(i.t==='note'&&/CRC R324\.6/.test(i.body||'')){i.body=i.body.replace(/CRC R324\.6/g,'CRC R329.6');ch=true}});
  return ch}
 /* his last solar job with racking on it */
 function saLast(){const P=LS.get('glp.index',[]).filter(x=>x.kind==='pv'&&(!S.p||x.id!==S.p.id)).sort((a,b)=>(b.updated||0)-(a.updated||0)).slice(0,25).map(x=>LS.get('glp.p.'+x.id,null)).filter(p=>p&&p.pv&&String(p.pv.rackN||'').trim()),o={};if(P[0])SA_USE.forEach(k=>{const t=String(P[0].pv[k]??'').trim();if(t&&k!=='comb')o[k]=t});o._n=P[0]?P[0].name:'';return o}
 const saBlank=()=>{const v=pvD(),l=saLast();return SA_USE.filter(k=>l[k]&&!String(v[k]??'').trim())};
 function saUse(){const v=pvD(),l=saLast(),K=saBlank();if(!K.length)return;snap();K.forEach(k=>v[k]=l[k]);commit();renderPane();toast(`Filled in from ${l._n}: ${K.map(k=>SA_NAME[k]).join(', ')}. Check each one.`)}
-function saFirst(){const v=pvD();if(v.saU||String(v.rackN||'').trim()||!S.p.items.some(i=>i.t==='pvroof'))return;const l=saLast();if(!l.rackN)return;v.saU=1;SA_USE.forEach(k=>{if(l[k]&&!String(v[k]??'').trim())v[k]=l[k]});toast(`Racking filled in from ${l._n}. Check it for this job.`);return true}
+function saFirst(){const v=pvD();if(v.saU||String(v.rackN||'').trim()||!S.p.items.some(i=>i.t==='pvroof'))return;const l=saLast();if(!l.rackN)return;v.saU=1;SA_USE.forEach(k=>{const n=String(v[k]??'').trim();if(l[k]&&(!n||n===v[k+'A']))v[k]=l[k]});toast(`Racking filled in from ${l._n}. Check it for this job.`);return true}
 /* the attic is a guess until he says it is right */
 const saGuess=()=>{const v=pvD();return !v.frameOk&&!!v.rafterA&&v.rafter===v.rafterA};
 const saSmall=()=>{const v=pvD();return !saTruss(v)&&/^2x4/.test(v.rafter||'')&&saRun()-SA_OH>9};
