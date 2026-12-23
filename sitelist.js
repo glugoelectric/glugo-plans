@@ -18,9 +18,9 @@ function svList(){const kd=S.p.kind,G=[];
    {k:'shade',t:'Tree shade checked',d:'In OpenSolar, for each side of the roof.'},
    {k:'side',t:'Each side of the house and roof',d:'From the ground. Shows vents, chimney and shade.',ph:1,c:'Each side of the house from the ground, with the roof showing'}]],
   ['Main panel',[...svPanelItems(true),{k:'path',t:'Path for the conduit, roof to panel',d:'Where it comes down the wall and where it runs.',ph:1}]],
-  ['Attic and roof',[
-   {k:'attic',t:'Attic framing',d:'Metal plates at the joints means truss. A 2x4 measures 1-1/2 x 3-1/2 in. Measure center to center.',ph:1,f:()=>svSel('pv.rafter',svNames('rafter'),v.rafter,'Size')+svSel('pv.rspc',svNames('rspc'),v.rspc,'Spacing'),get:()=>!!v.frameOk,set:on=>{v.frameOk=on?1:0}},
-   {k:'deck',t:'Roof boards are 7/16 in or thicker',d:'Look at the edge at a vent or the attic hatch.'},
+  ['Before the permit or on install day',[
+   {k:'attic',t:'Roof framing, truss or rafter',d:'Not needed for the quote. An open garage ceiling usually shows it, so no attic. Metal plates at the joints means truss.',ph:1,c:'The garage ceiling from inside, looking up, if you can see the wood framing',f:()=>svSel('pv.rafter',svNames('rafter'),v.rafter,'Size')+svSel('pv.rspc',svNames('rspc'),v.rspc,'Spacing'),get:()=>!!v.frameOk,set:on=>{v.frameOk=on?1:0}},
+   {k:'deck',t:'Roof boards are 7/16 in or thicker',d:'Look at the edge at a vent, or from the garage.'},
    {k:'layer',t:'One layer of shingles',d:'Look at the edge of the roof.',ph:1,get:()=>!!saCk('layer'),set:on=>{v.ck={...(v.ck||{}),layer:on?1:0}}},
    {k:'sound',t:'Roof is sound',d:'No damage, sag, leaks or cut framing.',ph:1,get:()=>!!saCk('sound'),set:on=>{v.ck={...(v.ck||{}),sound:on?1:0}}},
    {k:'co',t:'Smoke and CO alarms are there and working',get:()=>!!saCk('co'),set:on=>{v.ck={...(v.ck||{}),co:on?1:0}}}]],
