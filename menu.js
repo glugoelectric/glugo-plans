@@ -41,6 +41,7 @@ function dmHTML(it){let n=0;for(const k in DMR)delete DMR[k];
  if(all(['text','callout','note'])){const z=d=>()=>dmSet(x=>{x.fs=Math.max(5,(+x.fs||(x.t==='callout'?8:10))+d)});o.push(R('Text size',[B('A−',z(-1),'sq',1),B('A+',z(1),'sq',1),...(all(['text'])?[B('<b>B</b>',()=>{const b=!it.b;dmSet(x=>{x.b=b?1:0})},'sq'+(it.b?' on':''),1)]:[])]))}
  if(all(['sym']))o.push(R('Size',[[.8,'S'],[1,'M'],[1.3,'L'],[1.6,'XL']].map(([v,l])=>B(l,()=>dmSet(x=>{x.sz=v}),'sq'+((+it.sz||1)===v?' on':''),1))));
  if(all(['line']))o.push(`<div class="dml">${linePick(it)}</div>`);
+ riMenu(L,B,R).forEach(q=>o.push(q));
  o.push(H);
  const turn=L.some(x=>turnGeo(x));if(turn)o.push(B('Turn 90°',()=>rotSel(90)));
  if((turn||any(['line','wall']))&&houseAng()!=null)o.push(B('Match the house',matchHouse));

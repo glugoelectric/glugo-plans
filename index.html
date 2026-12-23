@@ -216,10 +216,10 @@ body.svcmode .main>.tools,body.svcmode #palette,body.svcmode #stage,body.svcmode
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.3/dist/svg2pdf.umd.min.js"></script>
-<script>window.APP_VER=50</script>
+<script>window.APP_VER=51</script>
 <script src="update.js?v=1"></script>
 <script src="logo.js?v=1"></script>
-<script src="solar.js?v=6"></script><script src="solar-sheets.js?v=18"></script><script src="plan-set.js?v=27"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="photo.js?v=3"></script><script src="lidar.js?v=1"></script><script src="roof3d.js?v=1"></script><script src="roofnet.js?v=3"></script><script src="rooftidy.js?v=1"></script><script src="corners.js?v=1"></script><script src="menu.js?v=8"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=10"></script><script src="pge.js?v=5"></script><script src="panelpage.js?v=1"></script>
+<script src="solar.js?v=6"></script><script src="roofitems.js?v=1"></script><script src="solar-sheets.js?v=19"></script><script src="plan-set.js?v=27"></script><script src="equip.js?v=1"></script><script src="runsync.js?v=4"></script><script src="photo.js?v=3"></script><script src="lidar.js?v=1"></script><script src="roof3d.js?v=1"></script><script src="roofnet.js?v=3"></script><script src="rooftidy.js?v=1"></script><script src="corners.js?v=1"></script><script src="menu.js?v=9"></script><script src="tidy.js?v=1"></script><script src="inline.js?v=2"></script><script src="house.js?v=10"></script><script src="pge.js?v=5"></script><script src="panelpage.js?v=1"></script>
 <script>
 "use strict";
 /* ============ constants ============ */
@@ -688,7 +688,7 @@ function handlesSVG(){const u=upx(),r=6*u;let o='';
    pt.forEach((q,i)=>{o+=H_(q.x,q.y,'v'+i);if(S.actV===i)o+=`<circle cx="${q.x}" cy="${q.y}" r="${r*1.6}" fill="none" stroke="#c68f00" stroke-width="${1.4*u}"/>`})}
   if(it.t==='wire'){const g=wireGeo(it);o+=H_(g.M.x,g.M.y,'bend');if(!it.a.id)o+=H_(it.a.x,it.a.y,'a');if(!it.b.id)o+=H_(it.b.x,it.b.y,'b')}
  {const q=turnPt(it);if(q){const x=q.cx+q.R*Math.cos(q.a),y=q.cy+q.R*Math.sin(q.a),k=r*1.35;o+=`<g data-h="turn" style="cursor:grab"><path d="M${f2(q.cx)},${f2(q.cy)}L${f2(x)},${f2(y)}" stroke="#f2b705" stroke-width="${1.4*u}"/><circle cx="${f2(x)}" cy="${f2(y)}" r="${k}" fill="#f2b705" stroke="#fff" stroke-width="${1.4*u}"/><path d="M${f2(x+k*.5)},${f2(y-k*.1)}a${k*.5},${k*.5} 0 1 0 ${f2(-k*.12)},${f2(k*.42)}M${f2(x+k*.62)},${f2(y-k*.5)}v${f2(k*.45)}h${f2(-k*.45)}" fill="none" stroke="#1c1a12" stroke-width="${1.4*u}"/></g>`}}
-  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');if(it.t==='pvroof'||it.t==='pvsite'){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,w=(+it.w||30)*f/2,d=(+it.d||24)*f/2;if(!it.net&&!(it.k==='drive'&&it.poly))[['e',w,0],['w',-w,0],['s',0,d],['n',0,-d]].forEach(([k,x,y])=>o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'rf-'+k));if(it.net||pcIs(it))rnAbs(it.net?it:pcNet(it)).forEach((q,i)=>o+=H_(f2(q.x),f2(q.y),'rc-'+i))}
+  if(it.t==='callout')o+=H_(it.ax,it.ay,'tip');if(it.t==='pveqp')o+=H_(it.lx,it.ly,'eql');if(it.t==='pvobs'&&riRect(it)){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,[a,b]=riWD(it),x=a*f/2,y=b*f/2;o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'ob')}if(it.t==='pvroof'||it.t==='pvsite'){const f=sc().ppf,t=(+it.r||0)*Math.PI/180,w=(+it.w||30)*f/2,d=(+it.d||24)*f/2;if(!it.net&&!(it.k==='drive'&&it.poly))[['e',w,0],['w',-w,0],['s',0,d],['n',0,-d]].forEach(([k,x,y])=>o+=H_(f2(it.x+x*Math.cos(t)-y*Math.sin(t)),f2(it.y+x*Math.sin(t)+y*Math.cos(t)),'rf-'+k));if(it.net||pcIs(it))rnAbs(it.net?it:pcNet(it)).forEach((q,i)=>o+=H_(f2(q.x),f2(q.y),'rc-'+i))}
   if(it.t==='img'&&S.cropping!==it.id&&!it.lock){const b=visBox(it),B=(x,y,h)=>`<circle data-h="${h}" cx="${f2(x)}" cy="${f2(y)}" r="${r*1.15}" fill="#1f6fd1" stroke="#fff" stroke-width="${1.6*u}" style="cursor:nwse-resize"/>`;
    o+=B(b.x,b.y,'s-nw')+B(b.x+b.w,b.y,'s-ne')+B(b.x,b.y+b.h,'s-sw')+B(b.x+b.w,b.y+b.h,'s-se')}
   if(it.t==='note'||it.t==='legend')o+=H_(it.x+(it.w||(it.t==='legend'?(+it.cols>1?420:210):300)),it.y+6,'w');
@@ -895,6 +895,7 @@ cv.addEventListener('pointermove',e=>{
   else if(drag.h==='tip'){it.ax=P.x;it.ay=P.y}
   else if(drag.h==='turn'){const q=turnPt(it);if(q){let a=Math.atan2(P.y-q.cy,P.x-q.cx)*180/Math.PI+q.o;const h=houseAng(),n=h==null?null:h+Math.round((a-h)/90)*90;a=n!=null&&Math.abs(a-n)<4?n:e.shiftKey||(it.t==='img'&&it.src!=='builtin:car')?Math.round(a):Math.round(a/5)*5;it[q.k]=f2(((a+180)%360+360)%360-180)}}
   else if(drag.h==='eql'){it.lx=P.x;it.ly=P.y}
+  else if(drag.h==='ob')riDrag(it,P,it);
   else if(drag.h.startsWith('rc-'))(it.net?rnDrag:pcDrag)(it,+drag.h.slice(3),P);
   else if(drag.h.startsWith('rf-')){if(!drag.o)drag.o={x:it.x,y:it.y,w:+it.w||30,d:+it.d||24};const o=drag.o,f=sc().ppf,t=(+it.r||0)*Math.PI/180,k=drag.h[3],sg=k==='e'||k==='s'?1:-1,hz=k==='e'||k==='w',lx=(P.x-o.x)*Math.cos(t)+(P.y-o.y)*Math.sin(t),ly=-(P.x-o.x)*Math.sin(t)+(P.y-o.y)*Math.cos(t),L0=hz?o.w:o.d,L=Math.max(4,Math.round((sg*(hz?lx:ly)/f+L0/2)*2)/2),sh=sg*(L-L0)/2*f;it[hz?'w':'d']=L;it.x=f2(o.x+(hz?sh*Math.cos(t):-sh*Math.sin(t)));it.y=f2(o.y+(hz?sh*Math.sin(t):sh*Math.cos(t)))}
   else if(drag.h.startsWith('s-')&&it.t==='img'){if(!drag.o){const b=visBox(it),k=drag.h.slice(2);drag.o={x:it.x,y:it.y,w:it.w,h:it.h,b,ax:k.includes('w')?b.x+b.w:b.x,ay:k.includes('n')?b.y+b.h:b.y,sx:k.includes('w')?-1:1,sy:k.includes('n')?-1:1}}
