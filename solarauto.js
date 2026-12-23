@@ -4,7 +4,7 @@ const SA_WIND={'City of San Jose':95,'City of Stockton':95,'City of Turlock':95,
 const SA_MAP={'City of Modesto':1}; /* not published by the city: this is the ASCE 7 map value there */
 const SA_USE=['comb','rackN','mount','mspc','lag','gap','fireR','discN','genSock'],SA_NAME={genSock:'generation meter socket',comb:'combiner',rackN:'racking',mount:'roof attachment',mspc:'attachment spacing',lag:'lag screw',gap:'gap',fireR:'fire classification',discN:'disconnect'};
 const SA_STD={rackN:'IronRidge XR100',mount:'IronRidge Comp Shingle Flashing FLSH-01-B1-US',lag:'5/16 x 4 in'}; /* his usual roof attachment for shingles, and its lag screw */
-const SA_SOCK='200 A, 120/240 V, 1-phase, NEMA 3R, UL 414'; /* his usual size; MID asks for 3R and UL 414 */
+const SA_SOCK='100 A, 120/240 V, 1-phase, NEMA 3R, UL 414'; /* his usual size; MID asks for 3R and UL 414 */
 const saDay=[17,47,75,105,135,162,198,228,258,288,318,344],saLen=[31,28,31,30,31,30,31,31,30,31,30,31];
 /* kWh a year from 1 kW of panels. sun: average kWh/m2 a day flat, by month. tilt from flat, az compass degrees. */
 function saYield(lat,sun,tmp,tilt,az,tc){const R=Math.PI/180,L=lat*R,B=tilt*R,G=(az-180)*R;let tot=0;for(let m=0;m<12;m++){const n=saDay[m],d=23.45*R*Math.sin(R*360*(284+n)/365),ws=Math.acos(Math.max(-1,Math.min(1,-Math.tan(L)*Math.tan(d)))),H0=24/Math.PI*1.367*(1+.033*Math.cos(R*360*n/365))*(Math.cos(L)*Math.cos(d)*Math.sin(ws)+ws*Math.sin(L)*Math.sin(d)),K=Math.max(.2,Math.min(.8,sun[m]/H0)),Kd=ws<81.4*R?1.391-3.56*K+4.189*K*K-2.137*K**3:1.311-3.022*K+3.427*K*K-1.821*K**3,a=.409+.5016*Math.sin(ws-60*R),b=.6609-.4767*Math.sin(ws-60*R);
@@ -51,7 +51,7 @@ function saSync(){if(!pvIs())return false;const v=pvD();let ch=false;if(saTurn()
  {const w=SA_WIND[v.jur],now=String(v.wind??'').trim();if((now===''||now===String(v.windA||''))&&now!==String(w||'')&&(w||v.windA)){v.wind=w?String(w):'';v.windA=v.wind;ch=true}}
  const put=(k,x)=>{const n=String(v[k]??'').trim(),a=String(v[k+'A']??'');if((x||a)&&(n===''||(a&&n===a))&&n!==x){v[k]=v[k+'A']=x;ch=true}};
  if(pvUtil(v.util).disc){const a=String(v.discA||60);put('discN',{30:'Eaton DG221URB',60:'Eaton DG222URB',100:'Eaton DG223URB'}[a]||'')}
- put('genSock',pvUtil(v.util).gen?SA_SOCK:'');
+ put('genSock',!pvUtil(v.util).gen?'':c.req>100?SA_SOCK.replace('100 A','200 A'):SA_SOCK);
  /* lugs in a 200 A socket start at #6 */
  put('outW',pvUtil(v.util).gen&&/^200 A/.test(v.genSock||'')&&AWG.indexOf(c.minW)<AWG.indexOf('6')?'6':'');
  put('ail',v.util==='PG&E'&&+v.mspBus&&+v.mspBus<=225?'10,000 A':'');
