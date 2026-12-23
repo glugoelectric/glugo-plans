@@ -24,7 +24,7 @@ const EQ={
  lmd:['Tesla Wall Connector power management with meter','Tesla Neurio energy meter','DCC-9 load control device','DCC-10 load control device','DCC-12 load control device','Wallbox Power Boost','Emporia load management','SPAN smart panel'],
  comb:['Enphase IQ Combiner 5','Enphase IQ Combiner 5C','Enphase IQ Combiner 4','Enphase IQ Combiner 4C'],
  disc:[['Eaton DG222URB','60 A'],['Square D DU222RB','60 A'],['Siemens LNF222RA','60 A'],['Eaton DG221URB','30 A'],['Square D DU221RB','30 A'],['Eaton DG223URB','100 A'],['Square D DU223RB','100 A']],
- gms:['100 A, 120/240 V, 1-phase, NEMA 3R, UL 414','200 A, 120/240 V, 1-phase, NEMA 3R, UL 414'],
+ gms:['Milbank U5929-XL, 100 A','Square D URTRS101B, 125 A','100 A, 120/240 V, 1-phase, NEMA 3R, UL 414','200 A, 120/240 V, 1-phase, NEMA 3R, UL 414'],
  rack:['IronRidge XR10','IronRidge XR100','Unirac SolarMount','SnapNrack Ultra Rail UR-40','SnapNrack Ultra Rail UR-60','EcoFasten ClickFit','K2 Systems CrossRail 44-X'],
  mount:['IronRidge Comp Shingle Flashing FLSH-01-B1-US','IronRidge FlashFoot2','IronRidge HUG','Unirac FlashLoc','EcoFasten GreenFasten GF1','S-5! ProteaBracket'],
  pitch:['Flat','2/12','3/12','4/12','5/12','6/12','7/12','8/12','9/12','10/12','12/12'],

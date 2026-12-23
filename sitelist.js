@@ -11,7 +11,7 @@ function svPanelItems(pv){const v=pv?pvD():null;return [
  {k:'open',t:'Breakers, and space for a new one',d:'Door open with all the breakers showing.',ph:1,c:'The same panel with the door open, so all the breakers show'},
  {k:'wall',t:'Wide photo of the wall around the main panel',d:pv?'Show about 6 ft on each side: room for the combiner and the disconnects, and the 3 ft clear space in front.':'Show about 6 ft on each side and the 3 ft clear space in front.',ph:1,c:'The wall around the panel, from about 10 feet back'}]}
 function svList(){const kd=S.p.kind,G=[];
- if(kd==='pv'){const v=pvD(),U=pvUtil(v.util),mid=!!U.gen,sp=()=>{const h=new Set((v.specs||[]).map(s=>s.t));return PV_SPEC.filter(t=>!h.has(t)&&t!=='Rapid Shutdown'&&(t!=='Generation Meter Socket'||U.gen)&&(t!=='AC Disconnect'||U.disc))};
+ if(kd==='pv'){const v=pvD(),U=pvUtil(v.util),mid=!!U.gen,sp=()=>{const h=new Set((v.specs||[]).map(s=>s.t));return PV_SPEC.filter(t=>!h.has(t)&&skNone(t)&&t!=='Rapid Shutdown'&&(t!=='Generation Meter Socket'||U.gen)&&(t!=='AC Disconnect'||U.disc))};
   G.push(['Before the estimate',[
    {k:'use',t:'12 months of power use',d:'From the bill. It decides how many panels.',ph:1,c:'Your last electric bill, the page with 12 months of use',f:()=>`<input data-svf="pv.kwh" type="number" inputmode="numeric" min="0" value="${esc(v.kwh??'')}" placeholder="kWh a year" aria-label="kWh a year">`,done:()=>+v.kwh>0},
    {k:'dish',t:'Things on the roof that must come off',d:'Satellite dish, antenna, old equipment. Ask if they are still used.'},
