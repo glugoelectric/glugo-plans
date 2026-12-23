@@ -2,7 +2,7 @@
 /* GLugo Plans – Solar permit plan set.
    Loaded before the main script. PV-2 (roof plan) is the normal drawing sheet; the other sheets are in solar-sheets.js. */
 const PV_MODS=[{k:'rec460',n:'REC Alpha Pure-RX 460 (REC460AA PURE-RX)',d:{modN:'REC460AA PURE-RX',modW:460,voc:65.8,vmp:54.9,isc:8.88,imp:8.38,tc:-.24,fuse:25,modL:68,modWd:47.4,modLb:50}}];
-const PV_INV=[{k:'iq8x',n:'Enphase IQ8X (IQ8X-80-M-US)',d:{invN:'Enphase IQ8X-80-M-US',invVA:380,invA:1.58,invMax:79.5,invIsc:13,perBr:10}}];
+const PV_INV=[{k:'iq8x',n:'Enphase IQ8X (IQ8X-80-M-US)',d:{invN:'Enphase IQ8X-80-M-US',invVA:384,invA:1.6,invMax:79.5,invIsc:13,perBr:10}}];
 const pvDef=()=>({owner:'',apn:'',jur:'City of Modesto',util:'MID',occ:'R-3 / U',stories:'1',n:20,mod:'rec460',...PV_MODS[0].d,inv:'iq8x',...PV_INV[0].d,
  comb:'Enphase IQ Combiner 5',lowC:-5,hiC:40,run:80,run2:10,brW:'10',outW:'',vdMax:2,
  mspN:'',mspBus:'',mspMain:'',ic:'bf',newMain:175,ail:'',genSock:'',discN:'',discA:'60',
